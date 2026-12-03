@@ -369,4 +369,162 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
     expect(screen.getByText('Not Delivered (Offline)')).toBeInTheDocument();
     expect(screen.queryByText('Notified')).not.toBeInTheDocument();
   });
+
+  it('8. GPS timeout & acquiring state: shows Acquiring GPS while pending then GPS Unavailable on timeout', async () => {
+    const user = userEvent.setup();
+    const connectivity = createConnectivityProvider(true);
+    const deferred: { reject: ((reason?: unknown) => void) | null } = {
+      reject: null,
+    };
+    const geo = createGeoProvider({
+      getCurrentPosition: () =>
+        new Promise<GeolocationPosition>((_resolve, reject) => {
+          deferred.reject = reject;
+        }),
+    });
+
+    renderAppAt('/hub', {
+      geolocationProvider: geo,
+      connectivityProvider: connectivity.provider,
+    });
+
+    await user.click(
+      await screen.findByRole('button', { name: /capture gps location/i })
+    );
+
+    expect(await screen.findByText('Acquiring GPS…')).toBeInTheDocument();
+
+    deferred.reject?.(
+      Object.assign(new Error('Location request timed out'), { code: 3 })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('GPS Unavailable')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/location request timed out/i)).toBeInTheDocument();
+  });
+
+  it('9. Trusted contact notification failure & retry: shows Delivery Failed then recovers to Notified on Retry Delivery', async () => {
+    const user = userEvent.setup();
+    const connectivity = createConnectivityProvider(true);
+    const geo = createGeoProvider({});
+    let shouldFail = true;
+
+    window.localStorage.setItem(
+      'saathi30.v1.contacts',
+      JSON.stringify([
+        {
+          id: 'c1',
+          name: 'Meera',
+          phone: '+919876543210',
+          relationship: 'Sister',
+          priorityOrder: 1,
+          status: 'verified',
+        },
+      ])
+    );
+
+    renderAppAt('/hub', {
+      geolocationProvider: geo,
+      connectivityProvider: connectivity.provider,
+      notificationTransport: {
+        sendToContact: async () => {
+          await Promise.resolve();
+          if (shouldFail) {
+            return { delivered: false, errorReason: 'Gateway timeout' };
+          }
+          return { delivered: true };
+        },
+      },
+    });
+
+    await user.click(
+      await screen.findByRole('button', { name: /trigger sos/i })
+    );
+    await user.click(screen.getByRole('button', { name: /send alert now/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Delivery Failed')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Gateway timeout')).toBeInTheDocument();
+
+    shouldFail = false;
+    await user.click(screen.getByRole('button', { name: /retry delivery/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Notified')).toBeInTheDocument();
+    });
+  });
+
+  it('10. Rapid navigation during active emergency: preserves active session across Hub and Emergency Dashboard', async () => {
+    const user = userEvent.setup();
+    const connectivity = createConnectivityProvider(true);
+    const geo = createGeoProvider({});
+
+    renderAppAt('/hub', {
+      geolocationProvider: geo,
+      connectivityProvider: connectivity.provider,
+    });
+
+    await user.click(
+      await screen.findByRole('button', { name: /trigger sos/i })
+    );
+    await user.click(screen.getByRole('button', { name: /send alert now/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /medical emergency/i })
+      ).toBeInTheDocument();
+    });
+
+    const incidentId = screen.getByText(/incident id:/i).textContent;
+
+    await user.click(screen.getByRole('link', { name: /readiness hub/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /medical emergency/i })
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/incident id:/i).textContent).toBe(incidentId);
+  });
+
+  it('11. Reduced motion & silent mode: disables SOS pulse class when reduced motion is enabled', async () => {
+    const user = userEvent.setup();
+    const connectivity = createConnectivityProvider(true);
+    const geo = createGeoProvider({});
+
+    renderAppAt('/hub', {
+      geolocationProvider: geo,
+      connectivityProvider: connectivity.provider,
+    });
+
+    const sosButton = await screen.findByRole('button', {
+      name: /trigger sos/i,
+    });
+    expect(sosButton.className).toContain('animate-saathi-pulse');
+
+    await user.click(screen.getByRole('switch', { name: /reduced motion/i }));
+
+    expect(sosButton.className).not.toContain('animate-saathi-pulse');
+  });
+
+  it('12. Double-click SOS trigger on Hub: enters countdown once without duplicate session', async () => {
+    const user = userEvent.setup();
+    const connectivity = createConnectivityProvider(true);
+    const geo = createGeoProvider({});
+
+    renderAppAt('/hub', {
+      geolocationProvider: geo,
+      connectivityProvider: connectivity.provider,
+    });
+
+    const sosButton = await screen.findByRole('button', {
+      name: /trigger sos/i,
+    });
+    await user.dblClick(sosButton);
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(sosButton).toHaveAttribute('data-sos-state', 'countdown');
+  });
 });

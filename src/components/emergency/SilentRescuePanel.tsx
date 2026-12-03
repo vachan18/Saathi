@@ -76,7 +76,7 @@ export function SilentRescuePanel({
             onClick={() => {
               onSendNote(msg);
             }}
-            className="min-h-11 rounded-[var(--radius-md)] border border-navy-border bg-navy px-3 py-2 text-left text-xs font-medium text-white transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:border-info-blue hover:bg-navy-elevated"
+            className="min-h-11 rounded-[var(--radius-md)] border border-navy-border bg-navy px-3 py-2 text-left text-xs font-medium text-white transition-[background-color,border-color,transform] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:border-info-blue hover:bg-navy-elevated active:scale-[0.98]"
           >
             {msg}
           </button>

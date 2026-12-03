@@ -76,6 +76,14 @@ export function HomeHubPage() {
 
   const strings = getLocalizedStrings(onboarding.language);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const sosState =
+    activeIncident?.status === 'active'
+      ? 'active'
+      : activeIncident?.status === 'countdown'
+        ? 'countdown'
+        : 'idle';
+  const shouldPulse =
+    !silentMode && !accessibility.reducedMotion && sosState === 'idle';
 
   // When an SOS locks into 'active', navigate directly to the Emergency Dashboard
   useEffect(() => {
@@ -231,15 +239,30 @@ export function HomeHubPage() {
               ) : null}
             </div>
 
-            <div className="relative mx-auto my-7 flex h-48 w-48 items-center justify-center rounded-full border border-white/10 bg-navy/60">
-              <div className="flex h-40 w-40 items-center justify-center rounded-full border border-emergency-red/30 bg-emergency-red/12">
+            <div
+              className={cn(
+                'relative mx-auto my-7 flex h-48 w-48 items-center justify-center rounded-full border bg-navy/60 transition-colors duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-standard)]',
+                sosState === 'idle'
+                  ? 'border-white/10'
+                  : 'border-emergency-red/40'
+              )}
+            >
+              <div
+                className={cn(
+                  'flex h-40 w-40 items-center justify-center rounded-full border transition-colors duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-standard)]',
+                  sosState === 'idle'
+                    ? 'border-emergency-red/30 bg-emergency-red/12'
+                    : 'border-emergency-red/60 bg-emergency-red/20'
+                )}
+              >
                 <button
                   type="button"
                   onClick={handleSosTrigger}
                   aria-label={strings.sosButtonLabel}
+                  data-sos-state={sosState}
                   className={cn(
-                    'flex h-32 w-32 flex-col items-center justify-center rounded-full bg-emergency-red px-2 text-white shadow-sos-glow transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:scale-105 active:scale-95 focus-visible:outline-white',
-                    !silentMode && 'animate-saathi-pulse'
+                    'flex h-32 w-32 flex-col items-center justify-center rounded-full bg-emergency-red px-2 text-white shadow-sos-glow transition-[transform,background-color,box-shadow] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:scale-105 hover:bg-emergency-red-hover active:scale-95 focus-visible:outline-white',
+                    shouldPulse && 'animate-saathi-pulse'
                   )}
                 >
                   <ShieldAlert className="h-9 w-9" aria-hidden="true" />

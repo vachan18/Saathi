@@ -15,6 +15,11 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useEmergency } from '@/app/EmergencyContext';
+import {
+  AnimatedPresence,
+  FadeIn,
+  SlideIn,
+} from '@/components/motion/MotionPrimitives';
 import { LocationStatusCard } from '@/components/emergency/LocationStatusCard';
 import { NetworkFailureBanner } from '@/components/emergency/NetworkFailureBanner';
 import { RescueOrbit } from '@/components/emergency/RescueOrbit';
@@ -226,82 +231,88 @@ export function EmergencyDashboardPage() {
 
       <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         {/* Network Failure Warning & Alternatives */}
-        {!isOnline ? (
-          <NetworkFailureBanner
-            emergencyType={activeIncident.emergencyType}
-            bystanderMode={activeIncident.bystanderMode}
-            location={effectiveLocationState.snapshot}
-            manualLandmark={effectiveLocationState.manualLandmark}
-            contacts={contacts}
-            surface="dark"
-          />
-        ) : null}
+        <AnimatedPresence>
+          {!isOnline ? (
+            <SlideIn>
+              <NetworkFailureBanner
+                emergencyType={activeIncident.emergencyType}
+                bystanderMode={activeIncident.bystanderMode}
+                location={effectiveLocationState.snapshot}
+                manualLandmark={effectiveLocationState.manualLandmark}
+                contacts={contacts}
+                surface="dark"
+              />
+            </SlideIn>
+          ) : null}
+        </AnimatedPresence>
 
         {/* Prominent Incident Command Header */}
-        <section
-          aria-label="Incident command header"
-          className="rounded-[20px] border border-navy-border bg-navy-elevated p-5 shadow-[var(--shadow-elevated)] sm:p-6"
-        >
-          <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
-            <div className="space-y-2 lg:col-span-6">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="rounded-[8px] border border-navy-border bg-navy px-2.5 py-1 font-mono text-xs text-secondary">
-                  Incident ID: {activeIncident.id}
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary">
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  Duplicate SOS locked
-                </span>
+        <FadeIn>
+          <section
+            aria-label="Incident command header"
+            className="rounded-[20px] border border-navy-border bg-navy-elevated p-5 shadow-[var(--shadow-elevated)] sm:p-6"
+          >
+            <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
+              <div className="space-y-2 lg:col-span-6">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="rounded-[8px] border border-navy-border bg-navy px-2.5 py-1 font-mono text-xs text-secondary">
+                    Incident ID: {activeIncident.id}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary">
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    Duplicate SOS locked
+                  </span>
+                </div>
+
+                <h1 className="text-2xl font-bold tracking-[-0.025em] text-white sm:text-3xl">
+                  {EMERGENCY_TYPE_LABELS[activeIncident.emergencyType].label}{' '}
+                  Emergency
+                </h1>
+
+                <p className="max-w-2xl text-sm text-secondary">
+                  {activeIncident.bystanderMode
+                    ? 'Reported in Bystander Mode on behalf of someone in distress.'
+                    : 'Emergency coordination active. Stay visible or stay on the line if safe.'}
+                </p>
               </div>
 
-              <h1 className="text-2xl font-bold tracking-[-0.025em] text-white sm:text-3xl">
-                {EMERGENCY_TYPE_LABELS[activeIncident.emergencyType].label}{' '}
-                Emergency
-              </h1>
+              <div className="grid gap-3 sm:grid-cols-2 lg:col-span-6 lg:flex lg:flex-wrap lg:items-end lg:justify-end">
+                <div className="min-w-[180px] flex-1 lg:max-w-[220px]">
+                  <SelectField
+                    label="Update Emergency Type"
+                    surface="dark"
+                    options={EMERGENCY_TYPE_OPTIONS}
+                    value={activeIncident.emergencyType}
+                    onChange={(event) => {
+                      const nextValue = event.target.value;
+                      if (isValidEmergencyType(nextValue)) {
+                        setEmergencyType(nextValue);
+                      }
+                    }}
+                  />
+                </div>
 
-              <p className="max-w-2xl text-sm text-secondary">
-                {activeIncident.bystanderMode
-                  ? 'Reported in Bystander Mode on behalf of someone in distress.'
-                  : 'Emergency coordination active. Stay visible or stay on the line if safe.'}
-              </p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:col-span-6 lg:flex lg:flex-wrap lg:items-end lg:justify-end">
-              <div className="min-w-[180px] flex-1 lg:max-w-[220px]">
-                <SelectField
-                  label="Update Emergency Type"
-                  surface="dark"
-                  options={EMERGENCY_TYPE_OPTIONS}
-                  value={activeIncident.emergencyType}
-                  onChange={(event) => {
-                    const nextValue = event.target.value;
-                    if (isValidEmergencyType(nextValue)) {
-                      setEmergencyType(nextValue);
-                    }
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => {
+                    triggerSos();
                   }}
-                />
+                >
+                  Session Lock Active
+                </Button>
+
+                <a
+                  href="tel:112"
+                  className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-emergency-red px-6 py-3 text-base font-bold text-white shadow-sos-glow transition-colors hover:bg-emergency-red-hover"
+                >
+                  <PhoneCall className="h-5 w-5" aria-hidden="true" />
+                  <span>Call 112</span>
+                </a>
               </div>
-
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={() => {
-                  triggerSos();
-                }}
-              >
-                Session Lock Active
-              </Button>
-
-              <a
-                href="tel:112"
-                className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-emergency-red px-6 py-3 text-base font-bold text-white shadow-sos-glow transition-colors hover:bg-emergency-red-hover"
-              >
-                <PhoneCall className="h-5 w-5" aria-hidden="true" />
-                <span>Call 112</span>
-              </a>
             </div>
-          </div>
-        </section>
+          </section>
+        </FadeIn>
 
         {/* Balanced 12-Column Command Center Grid */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
@@ -365,7 +376,10 @@ export function EmergencyDashboardPage() {
                     the Readiness Hub when safe.
                   </p>
                 ) : (
-                  <ul className="mt-4 divide-y divide-navy-border">
+                  <ul
+                    aria-live="polite"
+                    className="mt-4 divide-y divide-navy-border"
+                  >
                     {activeIncident.contactDeliveries.map((delivery) => {
                       const meta = DELIVERY_STATUS_META[delivery.status];
                       return (
@@ -381,7 +395,7 @@ export function EmergencyDashboardPage() {
                               {delivery.contactPhone}
                             </p>
                             {delivery.errorReason ? (
-                              <p className="mt-1 flex items-center gap-1 text-xs text-amber-200">
+                              <p className="animate-saathi-fade-up mt-1 flex items-center gap-1 text-xs text-amber-200">
                                 <AlertTriangle
                                   className="h-3.5 w-3.5 shrink-0"
                                   aria-hidden="true"
@@ -390,7 +404,12 @@ export function EmergencyDashboardPage() {
                               </p>
                             ) : null}
                           </div>
-                          <Badge tone={meta.tone}>{meta.label}</Badge>
+                          <Badge
+                            tone={meta.tone}
+                            className="transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]"
+                          >
+                            {meta.label}
+                          </Badge>
                         </li>
                       );
                     })}
@@ -429,7 +448,7 @@ export function EmergencyDashboardPage() {
                   {activeIncident.timeline.map((event) => (
                     <li
                       key={event.id}
-                      className="flex items-start justify-between gap-3 rounded-[12px] border border-navy-border bg-navy p-3 text-sm"
+                      className="animate-saathi-fade-up flex items-start justify-between gap-3 rounded-[12px] border border-navy-border bg-navy p-3 text-sm"
                     >
                       <div>
                         <p className="font-medium text-white">{event.label}</p>
@@ -489,7 +508,7 @@ export function EmergencyDashboardPage() {
                   }
                 }}
                 onKeyUp={stopHold}
-                className="relative flex min-h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-md)] bg-success-green px-6 py-3 text-base font-bold text-white shadow-safe-glow transition-colors hover:bg-success-green-dark"
+                className="relative flex min-h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-md)] bg-success-green px-6 py-3 text-base font-bold text-white shadow-safe-glow transition-[transform,background-color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:bg-success-green-dark active:scale-[0.99]"
               >
                 <span
                   aria-hidden="true"

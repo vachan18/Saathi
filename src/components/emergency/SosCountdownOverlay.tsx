@@ -43,6 +43,12 @@ export function SosCountdownOverlay({
   }
 
   const strings = getLocalizedStrings(language);
+  const ringCircumference = 2 * Math.PI * 50;
+  const countdownRatio = Math.max(
+    0,
+    Math.min(1, incident.countdownRemainingSec / 3)
+  );
+  const ringOffset = ringCircumference * (1 - countdownRatio);
 
   return (
     <div
@@ -81,8 +87,33 @@ export function SosCountdownOverlay({
 
         <div
           aria-hidden="true"
-          className="mx-auto flex h-28 w-28 items-center justify-center rounded-full border-4 border-emergency-red bg-emergency-red/15 font-mono text-5xl font-bold tabular-nums text-white shadow-sos-glow"
+          className="relative mx-auto flex h-28 w-28 items-center justify-center rounded-full bg-emergency-red/15 font-mono text-5xl font-bold tabular-nums text-white shadow-sos-glow"
         >
+          <svg
+            viewBox="0 0 112 112"
+            className="absolute inset-0 h-full w-full -rotate-90"
+          >
+            <circle
+              cx="56"
+              cy="56"
+              r="50"
+              fill="none"
+              stroke="rgba(240, 68, 68, 0.28)"
+              strokeWidth="4"
+            />
+            <circle
+              cx="56"
+              cy="56"
+              r="50"
+              fill="none"
+              stroke="#f04444"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+              className="transition-[stroke-dashoffset] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-decelerate)]"
+            />
+          </svg>
           <m.span
             key={incident.countdownRemainingSec}
             initial={{ scale: 1.12, opacity: 0.75 }}
@@ -91,6 +122,7 @@ export function SosCountdownOverlay({
               duration: MOTION_DURATION.fast,
               ease: MOTION_EASE.decelerate,
             }}
+            className="relative"
           >
             {String(incident.countdownRemainingSec)}
           </m.span>
