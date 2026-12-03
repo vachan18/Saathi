@@ -140,6 +140,10 @@ export function loadTrustedContacts(): TrustedContact[] {
 }
 
 export function saveTrustedContacts(contacts: readonly TrustedContact[]): void {
+  if (contacts.length === 0) {
+    safeRemoveFromAllStores(STORAGE_KEYS.contacts);
+    return;
+  }
   safeWriteJson(STORAGE_KEYS.contacts, contacts);
 }
 
@@ -279,7 +283,12 @@ export function saveEmergencyHistory(
   history: readonly EmergencyHistoryRecord[],
   now: number = Date.now()
 ): void {
-  safeWriteJson(STORAGE_KEYS.history, pruneEmergencyHistory(history, now));
+  const pruned = pruneEmergencyHistory(history, now);
+  if (pruned.length === 0) {
+    safeRemoveFromAllStores(STORAGE_KEYS.history);
+    return;
+  }
+  safeWriteJson(STORAGE_KEYS.history, pruned);
 }
 
 /**

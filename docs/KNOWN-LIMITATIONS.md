@@ -5,8 +5,8 @@
 ---
 
 1. **Client-Only Build Without Live Hosted Supabase Credentials:**
-   - The repository includes complete PostgreSQL migrations (`supabase/migrations/`) and typed Supabase client/service integration (`src/services/supabaseEmergencyService.ts`), verified in CI/Vitest via mocked Supabase client responses and SQL structural assertions.
-   - Live end-to-end execution against a hosted Supabase project requires configuring `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` and applying the SQL migrations.
+   - The repository includes complete PostgreSQL migrations (`supabase/migrations/202612030001`–`202612030005`) and typed Supabase client/service integration (`src/services/supabaseEmergencyService.ts`), verified in CI/Vitest via mocked Supabase client responses and SQL structural assertions.
+   - No `.env` file is configured in this environment; SQL migrations have **not** been applied or executed against a live hosted PostgreSQL/Supabase instance here. Live verification of RLS, `REVOKE`/`GRANT` function privileges, `FOR SHARE` concurrency, and triggers requires configuring `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` and applying all 5 SQL migrations.
 
 2. **Server-Side SMS & Push Gateway:**
    - Automatic SMS/Push delivery to Trusted Contacts requires a server-side notification worker (e.g. Supabase Edge Function + Twilio/FCM). In browser-only mode, online alerts are simulated locally and offline alerts use the device `sms:` composer (`prepared -> handed_off -> confirmed/failed`) without ever claiming unconfirmed delivery.
