@@ -60,6 +60,9 @@ describe('Supabase Security, Migrations & Service Integration', () => {
     expect(rlsSql).toContain(
       'CREATE OR REPLACE FUNCTION public.transition_rescue_task'
     );
+    expect(rlsSql).toContain(
+      'CREATE OR REPLACE FUNCTION public.prevent_participant_role_escalation'
+    );
     expect(rlsSql).toContain('ALTER PUBLICATION supabase_realtime ADD TABLE');
   });
 

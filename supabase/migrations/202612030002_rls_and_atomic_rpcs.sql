@@ -106,6 +106,34 @@ CREATE POLICY emergency_participants_update_self_or_victim ON public.emergency_p
     OR public.get_session_role(session_id) = 'victim'
   );
 
+-- Prevent non-victims from escalating their own role, user_id, or session_id on self-update
+CREATE OR REPLACE FUNCTION public.prevent_participant_role_escalation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.session_id IS DISTINCT FROM OLD.session_id
+     OR NEW.user_id IS DISTINCT FROM OLD.user_id THEN
+    RAISE EXCEPTION 'FORBIDDEN: Participant session_id and user_id are immutable'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF (NEW.role IS DISTINCT FROM OLD.role OR NEW.verified IS DISTINCT FROM OLD.verified)
+     AND public.get_session_role(OLD.session_id) <> 'victim' THEN
+    RAISE EXCEPTION 'FORBIDDEN: Only the session victim can change participant role or verification'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_prevent_participant_role_escalation
+  BEFORE UPDATE ON public.emergency_participants
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_participant_role_escalation();
+
 -- 5. rescue_tasks policies
 CREATE POLICY rescue_tasks_select_members ON public.rescue_tasks
   FOR SELECT USING (public.is_session_participant(session_id));
