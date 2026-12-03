@@ -1,4 +1,5 @@
 import { AlertOctagon, Send, ShieldAlert, XCircle } from 'lucide-react';
+import { motion } from 'motion/react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { SelectField } from '@/components/ui/FormField';
@@ -45,7 +46,12 @@ export function SosCountdownOverlay({
       aria-labelledby="sos-countdown-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-navy/95 p-4 text-white backdrop-blur-xs"
     >
-      <div className="w-full max-w-md space-y-6 rounded-[var(--radius-xl)] border border-navy-border bg-navy-elevated p-6 text-center shadow-2xl">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.16, ease: 'easeOut' }}
+        className="w-full max-w-md space-y-6 rounded-[var(--radius-xl)] border border-navy-border bg-navy-elevated p-6 text-center shadow-2xl"
+      >
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Badge
             tone="emergency"
@@ -114,7 +120,7 @@ export function SosCountdownOverlay({
           <AlertOctagon className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Session {incident.id}</span>
         </p>
-      </div>
+      </motion.div>
     </div>
   );
 }

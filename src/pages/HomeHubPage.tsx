@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,6 +9,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useEmergency } from '@/app/EmergencyContext';
 import { AccessibilityControlsCard } from '@/components/emergency/AccessibilityControlsCard';
@@ -21,6 +22,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { SelectField, SwitchField } from '@/components/ui/FormField';
+import { ToastBanner } from '@/components/ui/Toast';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { EMERGENCY_TYPE_LABELS, getLocalizedStrings } from '@/lib/i18n';
 import { APP_ROUTES } from '@/lib/routes';
@@ -66,6 +68,7 @@ export function HomeHubPage() {
   } = useEmergency();
 
   const strings = getLocalizedStrings(onboarding.language);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // When an SOS locks into 'active', navigate directly to the Emergency Dashboard
   useEffect(() => {
@@ -79,7 +82,12 @@ export function HomeHubPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      className="space-y-6"
+    >
       {/* Header & Operating State */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -190,96 +198,103 @@ export function HomeHubPage() {
       ) : null}
 
       {/* Prominent SOS Trigger Card */}
-      <Card surface="dark" className="text-center">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <p className="text-[11px] font-semibold tracking-widest text-secondary uppercase">
-            Living Interface • One-Action SOS
-          </p>
-          {bystanderMode ? (
-            <Badge tone="info">Bystander Mode Active</Badge>
-          ) : null}
-        </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start">
+        <div className="space-y-6">
+          <Card surface="dark" className="text-center">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <p className="text-[11px] font-semibold tracking-widest text-secondary uppercase">
+                Living Interface • One-Action SOS
+              </p>
+              {bystanderMode ? (
+                <Badge tone="info">Bystander Mode Active</Badge>
+              ) : null}
+            </div>
 
-        <div className="mx-auto my-6 flex h-40 w-40 items-center justify-center rounded-full bg-emergency-red/15">
-          <button
-            type="button"
-            onClick={handleSosTrigger}
-            aria-label={strings.sosButtonLabel}
-            className="animate-saathi-pulse flex h-32 w-32 flex-col items-center justify-center rounded-full bg-emergency-red px-2 text-white shadow-sos-glow transition-transform hover:scale-105 focus-visible:outline-white"
-          >
-            <ShieldAlert className="h-9 w-9" aria-hidden="true" />
-            <span className="mt-1 text-sm font-bold tracking-wide">
-              {strings.sosButtonLabel}
-            </span>
-          </button>
-        </div>
+            <div className="mx-auto my-6 flex h-40 w-40 items-center justify-center rounded-full bg-emergency-red/15">
+              <button
+                type="button"
+                onClick={handleSosTrigger}
+                aria-label={strings.sosButtonLabel}
+                className="animate-saathi-pulse flex h-32 w-32 flex-col items-center justify-center rounded-full bg-emergency-red px-2 text-white shadow-sos-glow transition-transform hover:scale-105 focus-visible:outline-white"
+              >
+                <ShieldAlert className="h-9 w-9" aria-hidden="true" />
+                <span className="mt-1 text-sm font-bold tracking-wide">
+                  {strings.sosButtonLabel}
+                </span>
+              </button>
+            </div>
 
-        <p className="mx-auto max-w-md text-sm text-white/80">
-          Starts a 3-second cancelable countdown so you can recover from
-          accidental taps, or tap Send Now for immediate dispatch.
-        </p>
+            <p className="mx-auto max-w-md text-sm text-white/80">
+              Starts a 3-second cancelable countdown so you can recover from
+              accidental taps, or tap Send Now for immediate dispatch.
+            </p>
 
-        <div className="mx-auto mt-5 max-w-md text-left">
-          <SelectField
-            label="Emergency Type"
-            options={EMERGENCY_TYPE_OPTIONS}
-            value={emergencyType}
-            onChange={(event) => {
-              const nextValue = event.target.value;
-              if (isValidEmergencyType(nextValue)) {
-                setEmergencyType(nextValue);
-              }
+            <div className="mx-auto mt-5 max-w-md text-left">
+              <SelectField
+                label="Emergency Type"
+                options={EMERGENCY_TYPE_OPTIONS}
+                value={emergencyType}
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  if (isValidEmergencyType(nextValue)) {
+                    setEmergencyType(nextValue);
+                  }
+                }}
+                className="border-navy-border bg-navy text-white"
+              />
+            </div>
+          </Card>
+
+          {/* Mode Toggles */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <SwitchField
+              label={strings.bystanderLabel}
+              description="Enable when you are helping someone else in distress (e.g. road accident or collapsed person)."
+              checked={bystanderMode}
+              onCheckedChange={setBystanderMode}
+            />
+            <SwitchField
+              label="Silent Rescue Mode"
+              description="Suppresses audible alerts and uses a low-profile emergency state."
+              checked={silentMode}
+              onCheckedChange={setSilentMode}
+            />
+          </div>
+
+          {/* Location Capture Card */}
+          <LocationStatusCard
+            locationState={locationState}
+            onRefreshLocation={() => {
+              void refreshLocation();
+              setToastMessage('Refreshing GPS location…');
             }}
-            className="border-navy-border bg-navy text-white"
+            onManualLandmarkChange={setManualLandmark}
           />
         </div>
-      </Card>
 
-      {/* Mode Toggles */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <SwitchField
-          label={strings.bystanderLabel}
-          description="Enable when you are helping someone else in distress (e.g. road accident or collapsed person)."
-          checked={bystanderMode}
-          onCheckedChange={setBystanderMode}
-        />
-        <SwitchField
-          label="Silent Rescue Mode"
-          description="Suppresses audible alerts and uses a low-profile emergency state."
-          checked={silentMode}
-          onCheckedChange={setSilentMode}
-        />
+        <div className="space-y-6">
+          {/* Voice-First Assistant (with Text Alternatives) */}
+          <VoiceGuardCard
+            language={onboarding.language}
+            silentMode={silentMode}
+            voiceProvider={voiceProvider}
+            onChangeLanguage={setLanguage}
+            onVoiceSosTrigger={(type) => {
+              setEmergencyType(type);
+              triggerSos({ immediate: false });
+            }}
+          />
+
+          {/* Accessibility Preferences */}
+          <AccessibilityControlsCard
+            preferences={accessibility}
+            onChange={setAccessibility}
+          />
+
+          {/* Emergency History */}
+          <EmergencyHistoryCard history={history} />
+        </div>
       </div>
-
-      {/* Location Capture Card */}
-      <LocationStatusCard
-        locationState={locationState}
-        onRefreshLocation={() => {
-          void refreshLocation();
-        }}
-        onManualLandmarkChange={setManualLandmark}
-      />
-
-      {/* Voice-First Assistant (with Text Alternatives) */}
-      <VoiceGuardCard
-        language={onboarding.language}
-        silentMode={silentMode}
-        voiceProvider={voiceProvider}
-        onChangeLanguage={setLanguage}
-        onVoiceSosTrigger={(type) => {
-          setEmergencyType(type);
-          triggerSos({ immediate: false });
-        }}
-      />
-
-      {/* Accessibility Preferences */}
-      <AccessibilityControlsCard
-        preferences={accessibility}
-        onChange={setAccessibility}
-      />
-
-      {/* Emergency History */}
-      <EmergencyHistoryCard history={history} />
 
       {/* Trusted Contacts & Quick Shortcuts */}
       <section
@@ -372,11 +387,22 @@ export function HomeHubPage() {
         <SosCountdownOverlay
           incident={activeIncident}
           language={onboarding.language}
-          onCancel={cancelSosCountdown}
+          onCancel={() => {
+            cancelSosCountdown();
+            setToastMessage('SOS cancelled — zero alerts sent.');
+          }}
           onSendNow={confirmSendNow}
           onChangeEmergencyType={setEmergencyType}
         />
       ) : null}
-    </div>
+
+      <ToastBanner
+        message={toastMessage}
+        tone="info"
+        onDismiss={() => {
+          setToastMessage(null);
+        }}
+      />
+    </motion.div>
   );
 }

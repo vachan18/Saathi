@@ -53,8 +53,8 @@ export function Button({
       disabled={isDisabled}
       aria-busy={isLoading || undefined}
       className={cn(
-        'inline-flex items-center justify-center gap-2 font-semibold transition-colors duration-150',
-        'disabled:cursor-not-allowed disabled:opacity-55',
+        'inline-flex items-center justify-center gap-2 font-semibold transition-all duration-150 active:scale-[0.98]',
+        'disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         fullWidth && 'w-full',

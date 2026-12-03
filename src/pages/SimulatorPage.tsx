@@ -118,8 +118,9 @@ export function SimulatorPage() {
                 </h1>
                 <p className="mt-1 text-xs text-white/85">
                   [SIMULATION — NO REAL ALERTS SENT] All notifications,
-                  incidents, and responders are synthetic. Zero real
-                  emergency-service dispatch occurs.
+                  incidents, and responders are synthetic. Syncs across tabs in
+                  this browser only; separate physical devices require hosted
+                  Supabase Realtime.
                 </p>
               </div>
             </div>
@@ -172,7 +173,9 @@ export function SimulatorPage() {
           </nav>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-secondary">Open separate session:</span>
+            <span className="text-secondary">
+              Open separate tab (same browser):
+            </span>
             {(['victim', 'family', 'helper'] as const).map((role) => (
               <a
                 key={role}

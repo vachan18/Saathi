@@ -12,6 +12,7 @@ import {
   Users,
   WifiOff,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { formatRelativeTimestamp } from '@/lib/location';
@@ -350,9 +351,12 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
             const isSelected = selectedId === participant.id;
 
             return (
-              <button
+              <motion.button
                 key={participant.id}
                 type="button"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.22, ease: 'easeOut' }}
                 onClick={() => {
                   setSelectedId(participant.id);
                 }}
@@ -363,7 +367,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                   top: `${String(node.yPercent)}%`,
                 }}
                 className={cn(
-                  'absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-xs font-bold transition-all duration-300 hover:scale-110 focus-visible:outline-white',
+                  'absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors duration-300 hover:scale-110 focus-visible:outline-white',
                   meta.nodeClasses,
                   isSelected &&
                     'ring-2 ring-white ring-offset-2 ring-offset-navy'
@@ -385,7 +389,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                     <UserCheck className="h-2.5 w-2.5" />
                   </span>
                 ) : null}
-              </button>
+              </motion.button>
             );
           })}
         </div>
