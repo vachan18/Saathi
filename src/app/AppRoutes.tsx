@@ -1,17 +1,34 @@
+import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import {
   EmergencyProvider,
   type EmergencyDependencies,
 } from '@/app/EmergencyContext';
+import { LoadingState } from '@/components/feedback/StateViews';
 import { AppLayout } from '@/layouts/AppLayout';
 import { APP_ROUTES } from '@/lib/routes';
-import { ContactsPage } from '@/pages/ContactsPage';
-import { EmergencyDashboardPage } from '@/pages/EmergencyDashboardPage';
-import { HomeHubPage } from '@/pages/HomeHubPage';
 import { LandingPage } from '@/pages/LandingPage';
-import { NotFoundPage } from '@/pages/NotFoundPage';
-import { PassportPage } from '@/pages/PassportPage';
-import { SimulatorPage } from '@/pages/SimulatorPage';
+
+const HomeHubPage = lazy(() =>
+  import('@/pages/HomeHubPage').then((m) => ({ default: m.HomeHubPage }))
+);
+const PassportPage = lazy(() =>
+  import('@/pages/PassportPage').then((m) => ({ default: m.PassportPage }))
+);
+const ContactsPage = lazy(() =>
+  import('@/pages/ContactsPage').then((m) => ({ default: m.ContactsPage }))
+);
+const EmergencyDashboardPage = lazy(() =>
+  import('@/pages/EmergencyDashboardPage').then((m) => ({
+    default: m.EmergencyDashboardPage,
+  }))
+);
+const SimulatorPage = lazy(() =>
+  import('@/pages/SimulatorPage').then((m) => ({ default: m.SimulatorPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
 
 export interface AppRoutesProps {
   readonly emergencyDependencies?: EmergencyDependencies;
@@ -20,20 +37,22 @@ export interface AppRoutesProps {
 export function AppRoutes({ emergencyDependencies }: AppRoutesProps) {
   return (
     <EmergencyProvider dependencies={emergencyDependencies}>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route path={APP_ROUTES.landing} element={<LandingPage />} />
-          <Route path={APP_ROUTES.hub} element={<HomeHubPage />} />
-          <Route path={APP_ROUTES.passport} element={<PassportPage />} />
-          <Route path={APP_ROUTES.contacts} element={<ContactsPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-        <Route
-          path={APP_ROUTES.emergency}
-          element={<EmergencyDashboardPage />}
-        />
-        <Route path={APP_ROUTES.simulator} element={<SimulatorPage />} />
-      </Routes>
+      <Suspense fallback={<LoadingState label="Loading SAATHI 30…" />}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path={APP_ROUTES.landing} element={<LandingPage />} />
+            <Route path={APP_ROUTES.hub} element={<HomeHubPage />} />
+            <Route path={APP_ROUTES.passport} element={<PassportPage />} />
+            <Route path={APP_ROUTES.contacts} element={<ContactsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+          <Route
+            path={APP_ROUTES.emergency}
+            element={<EmergencyDashboardPage />}
+          />
+          <Route path={APP_ROUTES.simulator} element={<SimulatorPage />} />
+        </Routes>
+      </Suspense>
     </EmergencyProvider>
   );
 }

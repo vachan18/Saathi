@@ -63,7 +63,9 @@ describe('EmergencyContext Supabase Runtime Integration', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: /trigger sos/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /trigger sos/i })
+    );
     await user.click(screen.getByRole('button', { name: /send alert now/i }));
 
     await waitFor(() => {
@@ -77,7 +79,7 @@ describe('EmergencyContext Supabase Runtime Integration', () => {
       );
     });
 
-    expect(screen.getByText('Realtime Live')).toBeInTheDocument();
+    expect(await screen.findByText('Realtime Live')).toBeInTheDocument();
   });
 
   it('reports local backendMode when supabaseService is null', () => {
