@@ -448,6 +448,13 @@ export interface Database {
         Args: Record<string, never>;
         Returns: boolean;
       };
+      log_emergency_note: {
+        Args: {
+          p_session_id: string;
+          p_note: string;
+        };
+        Returns: Database['public']['Tables']['emergency_events']['Row'];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

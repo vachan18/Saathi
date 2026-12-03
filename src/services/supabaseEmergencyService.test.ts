@@ -13,6 +13,7 @@ import {
 import schemaSql from '../../supabase/migrations/202612030001_initial_schema.sql?raw';
 import rlsSql from '../../supabase/migrations/202612030002_rls_and_atomic_rpcs.sql?raw';
 import passportSql from '../../supabase/migrations/202612030003_emergency_passports.sql?raw';
+import eventIntegritySql from '../../supabase/migrations/202612030004_emergency_event_integrity.sql?raw';
 
 function makeFakeJwt(role: string): string {
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
@@ -431,6 +432,118 @@ describe('Supabase Security, Migrations & Service Integration', () => {
     expect(revokedResponderRead.ok).toBe(false);
     if (!revokedResponderRead.ok) {
       expect(revokedResponderRead.code).toBe('FORBIDDEN');
+    }
+  });
+
+  it('8. Verifies emergency_events integrity migration revokes direct client writes and enforces server-side triggers & RPCs', () => {
+    expect(eventIntegritySql).toContain(
+      'DROP POLICY IF EXISTS emergency_events_insert_members ON public.emergency_events;'
+    );
+    expect(eventIntegritySql).toContain(
+      'REVOKE INSERT, UPDATE, DELETE ON public.emergency_events FROM anon, authenticated;'
+    );
+    expect(eventIntegritySql).toContain('chk_emergency_events_actor_role');
+    expect(eventIntegritySql).toContain('chk_emergency_events_event_type');
+    expect(eventIntegritySql).toContain(
+      'CREATE OR REPLACE FUNCTION public.log_emergency_session_event'
+    );
+    expect(eventIntegritySql).toContain(
+      'CREATE OR REPLACE FUNCTION public.log_rescue_task_created_event'
+    );
+    expect(eventIntegritySql).toContain(
+      'CREATE OR REPLACE FUNCTION public.log_emergency_note'
+    );
+    expect(eventIntegritySql).toContain('SECURITY DEFINER');
+  });
+
+  it('9. Enforces authentication, input validation, and server-side authorization on logEmergencyNote', async () => {
+    const unauthClient = {
+      auth: {
+        getUser: () => Promise.resolve({ data: { user: null }, error: null }),
+      },
+    } as unknown as TypedSupabaseClient;
+
+    const unauthService = createSupabaseEmergencyService(unauthClient);
+    const unauthRes = await unauthService.logEmergencyNote(
+      'sess-1',
+      'Need medical help'
+    );
+    expect(unauthRes.ok).toBe(false);
+    if (!unauthRes.ok) {
+      expect(unauthRes.code).toBe('UNAUTHORIZED');
+    }
+
+    const rpcCalls: { fn: string; args: unknown }[] = [];
+    const authClient = {
+      auth: {
+        getUser: () =>
+          Promise.resolve({
+            data: { user: { id: 'helper-user-1' } },
+            error: null,
+          }),
+      },
+      rpc: (fn: string, args: unknown) => {
+        rpcCalls.push({ fn, args });
+        if (
+          args &&
+          (args as { p_session_id?: string }).p_session_id === 'sess-forbidden'
+        ) {
+          return Promise.resolve({
+            data: null,
+            error: {
+              code: '42501',
+              message: 'FORBIDDEN: Caller is not an active session participant',
+            },
+          });
+        }
+        return Promise.resolve({
+          data: {
+            id: 'evt-note-1',
+            session_id: 'sess-1',
+            room_version: 4,
+            event_type: 'SILENT_RESCUE_NOTE',
+            actor_user_id: 'helper-user-1',
+            actor_role: 'helper',
+            summary: 'Text Check-In: Arrived at gate',
+            task_id: null,
+            metadata: {},
+            created_at: new Date().toISOString(),
+          },
+          error: null,
+        });
+      },
+    } as unknown as TypedSupabaseClient;
+
+    const authService = createSupabaseEmergencyService(authClient);
+
+    // Empty / control-char note rejected before RPC
+    const invalidRes = await authService.logEmergencyNote('sess-1', '   \n\t ');
+    expect(invalidRes.ok).toBe(false);
+    if (!invalidRes.ok) {
+      expect(invalidRes.code).toBe('VALIDATION_ERROR');
+    }
+    expect(rpcCalls).toHaveLength(0);
+
+    // Non-participant rejected by server RPC with FORBIDDEN
+    const forbiddenRes = await authService.logEmergencyNote(
+      'sess-forbidden',
+      'Forged note'
+    );
+    expect(forbiddenRes.ok).toBe(false);
+    if (!forbiddenRes.ok) {
+      expect(forbiddenRes.code).toBe('FORBIDDEN');
+    }
+
+    // Valid participant note succeeds via RPC with server-derived actor_user_id and actor_role
+    const validRes = await authService.logEmergencyNote(
+      'sess-1',
+      'Arrived at gate'
+    );
+    expect(validRes.ok).toBe(true);
+    if (validRes.ok) {
+      expect(validRes.data.event_type).toBe('SILENT_RESCUE_NOTE');
+      expect(validRes.data.actor_role).toBe('helper');
+      expect(validRes.data.actor_user_id).toBe('helper-user-1');
     }
   });
 });
