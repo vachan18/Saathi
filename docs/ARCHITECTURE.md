@@ -1,202 +1,180 @@
 # Architecture — SAATHI 30
 
-**Document Status:** Approved Specification Baseline
+**Document Status:** Aligned with Implemented Codebase (`main`)
 
 ## 1. Architectural Principles
 
-SAATHI 30 is structured for clarity, fast onboarding, strict type safety, and low-coupling evolution:
+SAATHI 30 is structured for clarity, strict type safety, offline resilience, and low-coupling evolution:
 
-- **Single Responsibility:** Keep rendering, domain logic, side effects, and type definitions separated.
+- **Single Responsibility:** Rendering (`src/pages/`, `src/components/`), domain logic (`src/lib/`), backend/service integration (`src/services/`), and type contracts (`src/types/`) are cleanly separated.
 - **Strict Type Boundaries:** All modules compile under strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noUnusedLocals`, `noUnusedParameters`, `noImplicitOverride`).
-- **Path Aliases:** Use `@/*` (mapped to `src/*`) for clean internal imports without fragile relative traversal.
-- **Zero Duplicated Config:** Vite and Vitest share a single configuration in `vite.config.ts`.
-- **Adapter-Driven Isolation:** The frontend communicates with backend/realtime/geolocation/speech services through typed adapters in `src/lib/`, enabling 100% deterministic local & Rescue Simulator execution without mocking internals.
+- **Path Aliases:** `@/*` maps to `src/*`.
+- **Zero Duplicated Config:** Vite and Vitest share `vite.config.ts`.
+- **Adapter-Driven Isolation:** Browser capabilities (Geolocation, Connectivity, Speech, Notifications, Realtime) are wrapped behind typed adapters in `src/lib/adapters/` so the application runs deterministically in both live Supabase mode and local/offline/test mode.
 
 ---
 
 ## 2. Repository Directory Responsibilities & Dependency Rules
 
-| Path              | Responsibility                                                           |
-| ----------------- | ------------------------------------------------------------------------ |
-| `src/main.tsx`    | React `StrictMode` bootstrap and root DOM mount                          |
-| `src/app/`        | Top-level application shell, routing/layout composition, and shell tests |
-| `src/components/` | Reusable, accessible, presentational and interactive UI components       |
-| `src/lib/`        | Pure utility functions, state machines, validation, and service adapters |
-| `src/types/`      | Shared domain interfaces and type contracts                              |
-| `src/styles/`     | Tailwind CSS v4 entry (`index.css`) and design tokens                    |
-| `src/test/`       | Vitest global setup (`setup.ts`) and shared test helpers                 |
+| Path                   | Responsibility                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------- |
+| `src/main.tsx`         | React `StrictMode` bootstrap and root DOM mount                                               |
+| `src/app/`             | Application shell, `AppRoutes`, `EmergencyContext`, and E2E/integration tests                 |
+| `src/components/`      | Accessible UI primitives, Rescue Orbit, Rescue Relay, Voice, and SMS banners                  |
+| `src/pages/`           | Route pages (`Landing`, `HomeHub`, `EmergencyDashboard`, `Passport`, `Contacts`, `Simulator`) |
+| `src/lib/`             | Pure state machine, location/validation helpers, storage, Supabase client, adapters           |
+| `src/services/`        | `supabaseEmergencyService`, `rescueRelayService`, and `rescueSimulatorEngine`                 |
+| `src/types/`           | Pure TypeScript domain, relay, navigation, and Supabase `Database` types                      |
+| `src/styles/`          | Tailwind CSS v4 entry (`index.css`), design tokens, and accessibility classes                 |
+| `supabase/migrations/` | PostgreSQL schema, constraints, RLS policies, triggers, and atomic RPCs                       |
 
 ### Dependency Rules
 
-- `src/components/` may import from `src/lib/`, `src/types/`, `lucide-react`, and `react`.
-- `src/lib/` must remain framework-agnostic where possible and must not import from `src/app/` or `src/components/`.
-- `src/types/` must contain pure TypeScript types/interfaces with zero runtime imports.
-- Circular dependencies between modules are prohibited.
+- `src/components/` and `src/pages/` may import from `src/app/`, `src/lib/`, `src/services/`, `src/types/`, `lucide-react`, and `react`.
+- `src/lib/` must not import from `src/app/` or `src/components/`.
+- `src/types/` contains pure TypeScript types/interfaces with zero runtime imports.
 
 ---
 
 ## 3. Frontend Architecture
 
-- **Stack:** React 19, TypeScript (strict), Vite, Tailwind CSS v4 (`@tailwindcss/vite`), Lucide React.
+- **Stack:** React 19, TypeScript (strict), Vite, Tailwind CSS v4 (`@tailwindcss/vite`), Lucide React, `@supabase/supabase-js`.
 - **State Management:**
-  - **SOS Lifecycle State Machine (`src/lib/sosStateMachine.ts`):** Pure, deterministic finite-state machine governing `idle -> countdown -> active (standard | silent) -> resolved_safe`, plus Orbit tier transitions (`orbit_1 -> orbit_2 -> orbit_3`) and Rescue Relay timeouts (`10s`).
-  - **Application Store (`src/app/` Context + `useReducer`):** Holds active `Incident`, `LocationConfidence`, `RescueTimeline`, `EmergencyPassport`, `TrustedContacts`, `HelperDispatch`, and `SimulatorState`.
-  - **Offline & Local Persistence (`src/lib/storage.ts`):** Persists Digital Emergency Passport, Trusted Contacts, and an offline-queued `IncidentEvent[]` buffer in `localStorage` / IndexedDB with schema versioning.
-- **Browser Capability Adapters (`src/lib/adapters/`):**
-  - `geolocationAdapter.ts`: Wraps `navigator.geolocation.watchPosition` and computes `LocationConfidence` (`high <= 15m`, `medium <= 50m`, `low > 50m | stale`).
-  - `voiceAdapter.ts`: Wraps `SpeechRecognition` and `speechSynthesis` with strict `silentMode` suppression and graceful fallback.
-  - `rescueTransportAdapter.ts`: Unified interface implemented by both `RealtimeApiTransport` (production WebSocket/REST) and `SimulatorTransport` (in-memory 30s PS-1 engine for `S-12`).
+  - **SOS Lifecycle State Machine (`src/lib/sosStateMachine.ts`):** Pure finite-state machine governing `idle -> countdown -> active -> resolved_safe`, duplicate session prevention, accidental activation recovery, and helper/contact participant updates.
+  - **Application Context (`src/app/EmergencyContext.tsx`):** Holds `onboarding`, `contacts`, `locationState`, `isOnline`, `realtimeState`, `backendMode` (`'supabase' | 'local'`), `activeIncident`, `passport`, `accessibility`, and `history`.
+  - **Local Persistence (`src/lib/storage.ts`):** Versioned `localStorage` persistence (`saathi30.v1.*`) for onboarding, contacts, active incident, Emergency Passport, accessibility preferences, and resolved history.
+- **Browser & Service Adapters (`src/lib/adapters/`):**
+  - `geolocationAdapter.ts`: Wraps `navigator.geolocation.getCurrentPosition` and `navigator.permissions`, computing `LocationConfidenceTier` (`high <= 15m`, `medium <= 50m`, `low > 50m | > 60s stale`).
+  - `connectivityAdapter.ts`: Wraps `navigator.onLine` and `online`/`offline` window events.
+  - `notificationAdapter.ts`: Dispatches alerts when online and builds `sms:` fallback messages when offline (never claiming unconfirmed SMS delivery).
+  - `voiceAdapter.ts`: Wraps `SpeechRecognition` and `speechSynthesis` for `en-IN`, `hi-IN`, and `kn-IN` with strict `silentMode` audio suppression and text alternatives.
+  - `rescueRealtimeAdapter.ts`: `createSupabaseRescueRealtimeAdapter` and `defaultRescueRealtimeAdapter` delegating to `supabaseEmergencyService.subscribeToSessionRealtime` when Supabase is configured, or reporting `'disconnected'` when unconfigured.
 
 ---
 
-## 4. Backend Architecture
+## 4. Backend & Coordination Architecture
 
-The backend is designed as a low-latency, event-driven coordination service:
+SAATHI 30 uses **Supabase (PostgreSQL + Auth + Realtime + RPCs)** as its backend, with an in-memory coordination fallback and a local multi-tab simulator:
 
-- **API Gateway & Auth Service (HTTPS/REST):** Handles user sessions, Trusted Contacts, Digital Emergency Passport CRUD, and scoped emergency token issuance.
-- **Incident & Orbit Engine:** Stateless service backed by PostgreSQL + PostGIS (spatial indexing for `250 m`, `1 km`, `2 km` Helper queries) and Redis (ephemeral active incident state, dispatch locks, and `10s`/`15s`/`25s` escalation timers).
-- **Realtime Gateway (WebSockets / SSE):** Maintains per-incident rooms (`incident:{id}`) for sub-second fan-out of location updates, Orbit expansions, Helper acceptances, and Rescue Timeline events.
-- **Notification & Relay Worker:** Dispatches Web Push, SMS fallback (via provider adapter), and handles `10s` Rescue Relay timeout reassignments when a Helper does not respond.
+- **Supabase Client (`src/lib/supabaseClient.ts`):** Reads public `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, rejects any `service_role` JWT in client config, and returns `null` cleanly when unconfigured (`backendMode = 'local'`).
+- **Supabase Data & Realtime Service (`src/services/supabaseEmergencyService.ts`):**
+  - Typed queries/mutations against all 6 PostgreSQL tables (`users`, `trusted_contacts`, `emergency_sessions`, `emergency_participants`, `rescue_tasks`, `emergency_events`).
+  - Atomic task coordination via PostgreSQL RPCs (`accept_rescue_task` with `SELECT ... FOR UPDATE` row lock, and `transition_rescue_task`).
+  - Live `postgres_changes` subscriptions (`subscribeToSessionRealtime`) and `reconnectSession` resynchronization.
+- **In-Memory Rescue Relay Service (`src/services/rescueRelayService.ts`):** Serialized per-room transaction queue (`OFFERED -> ACCEPTED -> IN_PROGRESS -> COMPLETED`, `CANCELLED`, `EXPIRED`) with server-authoritative RBAC and `idempotencyKey` deduplication for local/test execution.
+- **Local Rescue Simulator Engine (`src/services/rescueSimulatorEngine.ts`):** 3-role (`victim`, `family`, `helper`) demonstration engine synchronized across browser tabs via `BroadcastChannel('saathi30.simulator.v1')` and `localStorage`.
 
 ---
 
-## 5. End-to-End Data Flow (PS-1 30-Second Path)
+## 5. End-to-End SOS & Realtime Data Flow
 
 ```mermaid
 sequenceDiagram
-    participant V as Victim Client (S-03/S-04)
-    participant API as Incident & Orbit Engine
-    participant RT as Realtime Gateway (WS)
-    participant F as Trusted Contacts (S-06)
-    participant H as Nearby Helpers (S-10)
+    participant V as Victim Client (HomeHub / EmergencyDashboard)
+    participant Ctx as EmergencyContext & State Machine
+    participant Supa as Supabase (Postgres + RPC + Realtime)
+    participant H as Helper / Family Clients
 
-    V->>V: 1. Trigger SOS (3s countdown / Send Now)
-    V->>API: 2. POST /api/v1/incidents (coords, confidence, passportId, silentMode)
-    API->>RT: 3. Publish SOS_TRIGGERED + ORBIT_1_DISPATCHED
-    RT-->>F: 4. Push/SMS + WS Alert (deep-link token)
-    RT-->>H: 5. Orbit 1 Ping (<= 250m, 10s Relay timer)
-    alt Helper Accepts within 10s
-        H->>API: 6a. POST /api/v1/dispatches/{id}/accept (atomic lock)
-        API->>RT: 7a. Publish HELPER_ACCEPTED + ETA stream
-        RT-->>V: 8a. Update Zero-Think UI (Success Green pulse)
-    else Timeout / Decline
-        API->>API: 6b. Rescue Relay promotes next Helper / expands Orbit 2 (1km) at T+15s
-        API->>RT: 7b. Publish RELAY_REASSIGNED / ORBIT_EXPANDED
+    V->>Ctx: 1. Trigger SOS (3s countdown / Send Alert Now)
+    Ctx->>Ctx: 2. Lock activeIncident & check duplicate session
+    alt Supabase Configured & Online
+        Ctx->>Supa: 3a. createEmergencySession() -> remoteSessionId
+        Ctx->>Supa: 4a. subscribeToSessionRealtime(remoteSessionId)
+        Supa-->>H: 5a. postgres_changes push (session, participants, tasks, events)
+        H->>Supa: 6a. accept_rescue_task() (FOR UPDATE row lock)
+        Supa-->>Ctx: 7a. Realtime participant update -> Rescue Orbit updates
+    else Offline or Local Mode
+        Ctx->>V: 3b. Show Offline / Local Mode + 112 & SMS fallback (prepared -> handed_off)
     end
 ```
 
 ---
 
-## 6. Database Relationships
+## 6. Database Schema (`supabase/migrations/`)
+
+Defined in `supabase/migrations/202612030001_initial_schema.sql` and `supabase/migrations/202612030002_rls_and_atomic_rpcs.sql`:
 
 ```mermaid
 erDiagram
-    USERS ||--o| EMERGENCY_PASSPORTS : owns
-    USERS ||--o{ TRUSTED_CONTACTS : configures
-    USERS ||--o{ INCIDENTS : triggers
-    USERS ||--o{ ORBIT_DISPATCHES : receives_as_helper
-    INCIDENTS ||--o{ LOCATION_UPDATES : records
-    INCIDENTS ||--o{ INCIDENT_EVENTS : logs_timeline
-    INCIDENTS ||--o{ ORBIT_DISPATCHES : spawns
+    USERS ||--o{ TRUSTED_CONTACTS : owns
+    USERS ||--o{ EMERGENCY_SESSIONS : triggers
+    EMERGENCY_SESSIONS ||--o{ EMERGENCY_PARTICIPANTS : includes
+    EMERGENCY_SESSIONS ||--o{ RESCUE_TASKS : coordinates
+    EMERGENCY_SESSIONS ||--o{ EMERGENCY_EVENTS : logs
 
     USERS {
         uuid id PK
-        string role "victim | family | helper"
+        text display_name
+        text phone
+        text preferred_language
         boolean helper_available
-        geography last_known_point
-        timestamp updated_at
-    }
-    EMERGENCY_PASSPORTS {
-        uuid id PK
-        uuid user_id FK
-        string blood_group
-        jsonb allergies
-        jsonb medications
-        string preferred_language
-        text emergency_notes
     }
     TRUSTED_CONTACTS {
         uuid id PK
         uuid owner_id FK
-        string name
-        string contact_channel
+        text name
+        text phone
+        text relationship
         int priority_order
-        string status "pending | verified"
+        text status
     }
-    INCIDENTS {
+    EMERGENCY_SESSIONS {
         uuid id PK
         uuid victim_id FK
-        string status "countdown | active | resolved_safe"
-        boolean silent_mode
-        int current_orbit "1 | 2 | 3"
-        timestamp triggered_at
-        timestamp resolved_at
-    }
-    ORBIT_DISPATCHES {
-        uuid id PK
-        uuid incident_id FK
-        uuid helper_id FK
-        int orbit_tier
-        string status "pending | accepted | declined | expired"
-        timestamp expires_at
-    }
-    INCIDENT_EVENTS {
-        uuid id PK
-        uuid incident_id FK
-        string event_type
-        string actor_role
-        jsonb metadata
-        timestamp created_at
-    }
-    LOCATION_UPDATES {
-        uuid id PK
-        uuid incident_id FK
-        geography point
+        text status "countdown | active | resolved_safe"
+        text emergency_type
+        smallint current_orbit "1 | 2 | 3"
+        float latitude
+        float longitude
         float accuracy_meters
-        string confidence_tier "high | medium | low"
-        string source
-        timestamp recorded_at
+        text location_confidence
+        int version
+    }
+    EMERGENCY_PARTICIPANTS {
+        uuid id PK
+        uuid session_id FK
+        uuid user_id FK
+        text role "victim | family | trusted_contact | helper"
+        text status
+        smallint orbit_tier
+        boolean verified
+        boolean active
+    }
+    RESCUE_TASKS {
+        uuid id PK
+        uuid session_id FK
+        text title
+        text status "OFFERED | ACCEPTED | IN_PROGRESS | COMPLETED | CANCELLED | EXPIRED"
+        uuid created_by_user_id FK
+        uuid assigned_to_user_id FK
+        text idempotency_key
+        int version
+    }
+    EMERGENCY_EVENTS {
+        uuid id PK
+        uuid session_id FK
+        int room_version
+        text event_type
+        uuid actor_user_id FK
+        text actor_role
+        text summary
+        uuid task_id FK
     }
 ```
 
 ---
 
-## 7. API Boundaries & Contracts
+## 7. Security & Privacy Boundaries
 
-All endpoints are versioned under `/api/v1/` and validated at the boundary:
-
-| Endpoint / Channel               | Method                    | Auth Scope            | Purpose                                                             |
-| -------------------------------- | ------------------------- | --------------------- | ------------------------------------------------------------------- |
-| `/api/v1/incidents`              | `POST`                    | Victim JWT            | Create & lock active SOS incident with initial `LocationConfidence` |
-| `/api/v1/incidents/:id/resolve`  | `POST`                    | Victim JWT            | Mark incident `resolved_safe` and revoke responder tokens           |
-| `/api/v1/incidents/:id/location` | `POST`                    | Victim JWT            | Stream throttled GPS fix + accuracy metadata                        |
-| `/api/v1/incidents/:id/silent`   | `PATCH`                   | Victim JWT            | Toggle `silentMode` mid-incident                                    |
-| `/api/v1/dispatches/:id/accept`  | `POST`                    | Helper JWT            | Atomically claim Helper dispatch (`409` if already claimed)         |
-| `/api/v1/dispatches/:id/decline` | `POST`                    | Helper JWT            | Pass dispatch and trigger immediate Rescue Relay                    |
-| `/api/v1/passport`               | `GET` / `PUT`             | Owner JWT             | Read/update Digital Emergency Passport                              |
-| `/api/v1/contacts`               | `GET` / `POST` / `DELETE` | Owner JWT             | Manage prioritized Trusted Contacts                                 |
-| `WS /ws/incidents/:id`           | `WSS`                     | Incident-scoped token | Realtime stream for `Timeline`, `Orbit`, and `Location` updates     |
+- **Row Level Security (RLS):** Enabled on all 6 tables. Helper functions `is_session_participant(p_session_id)` and `get_session_role(p_session_id)` use `auth.uid()` (`SECURITY DEFINER`) so client-supplied roles are never trusted.
+- **Role-Escalation Prevention:** `trg_prevent_participant_role_escalation` (`BEFORE UPDATE` on `emergency_participants`) prevents non-victims from modifying `role`, `verified`, `user_id`, or `session_id`.
+- **Single Active Session Constraint:** Partial unique index `idx_one_active_session_per_victim` prevents duplicate active/countdown sessions per victim at the database level.
+- **Client Key Guard:** `readSupabaseConfig()` rejects any `service_role` JWT in `VITE_SUPABASE_ANON_KEY`.
+- **XSS & PII Hygiene:** Zero `dangerouslySetInnerHTML`, zero `console.*` logging of PII, and explicit Passport lock/authorization controls.
 
 ---
 
-## 8. Realtime, Auth & Security Boundaries
+## 8. Testing Strategy
 
-- **Realtime Sync & Offline Resilience:** WebSocket clients reconnect with exponential backoff (`500ms -> 1s -> 2s -> 4s`). Client events carry idempotency keys (`clientEventId`) so offline-queued updates deduplicate cleanly upon reconnect.
-- **Authentication & Authorization (RBAC):**
-  - Short-lived JWTs for authenticated Victim/Helper sessions.
-  - **Ephemeral Scoped Incident Tokens:** Trusted Contacts and Accepted Helpers receive time-bound, incident-scoped read/write claims that **automatically expire** when `incident.status === 'resolved_safe'`.
-  - **Least-Privilege Passport Exposure:** Helpers only receive the scoped medical/first-aid Passport snippet _after_ `dispatch.status === 'accepted'`.
-- **Security & Privacy Controls (per `docs/SECURITY-AND-PRIVACY.md`):**
-  - Zero `console.*` logging of coordinates, phone numbers, or Passport PII in production builds.
-  - No `dangerouslySetInnerHTML`; all user-supplied landmarks/notes are rendered as plain text.
-  - Rate limiting on SOS creation, contact invites, and dispatch endpoints to prevent abuse.
-  - Only public `VITE_*` configuration in client builds; all SMS/Push provider keys remain strictly server-side.
-
----
-
-## 9. Testing Strategy
-
-- **Unit & Component Tests:** Co-located as `*.test.ts` or `*.test.tsx` alongside the module under test.
-- **Test Runner:** Vitest with `jsdom` environment and `@testing-library/react`.
-- **Assertions:** Prefer accessible queries (`getByRole`, `getByLabelText`, `getByText`) over implementation details or test IDs.
-- **State Machine & Simulator Tests:** Verify all PS-1 timing transitions (`T+3s`, `T+5s`, `T+15s`, `T+25s`), Rescue Relay `10s` handoffs, Silent Mode audio suppression, and offline fallback payloads deterministically.
+- **Unit, Component, Service & E2E Tests:** Co-located `*.test.ts` / `*.test.tsx` files executed with Vitest (`jsdom`) and React Testing Library (`17` test files, `58` tests).
+- **CI Quality Gates (`.github/workflows/ci.yml`):** Enforces `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test:run`, `npm run build`, and `npm audit --omit=dev`.
