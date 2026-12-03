@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import {
+  AlertTriangle,
   Check,
+  CheckCircle2,
   Copy,
   MessageSquareWarning,
   PhoneCall,
   WifiOff,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import {
@@ -15,6 +18,7 @@ import {
 import type {
   EmergencyType,
   LocationSnapshot,
+  SmsFallbackState,
   TrustedContact,
 } from '@/types/emergency';
 
@@ -25,7 +29,45 @@ export interface NetworkFailureBannerProps {
   readonly manualLandmark?: string;
   readonly contacts: readonly TrustedContact[];
   readonly surface?: 'light' | 'dark';
+  readonly isSimulated?: boolean;
 }
+
+const SMS_STATE_META: Record<
+  SmsFallbackState,
+  {
+    readonly label: string;
+    readonly detail: string;
+    readonly tone: 'info' | 'warning' | 'success' | 'emergency' | 'neutral';
+  }
+> = {
+  prepared: {
+    label: 'SMS Prepared',
+    detail: 'Prefilled emergency SMS is ready. Not yet sent.',
+    tone: 'info',
+  },
+  handed_off: {
+    label: 'Handed Off to SMS App',
+    detail:
+      'Opened device SMS composer. Delivery is NOT confirmed until you send it.',
+    tone: 'warning',
+  },
+  confirmed: {
+    label: 'SMS Confirmed by User',
+    detail: 'You confirmed the fallback SMS was sent from your device.',
+    tone: 'success',
+  },
+  failed: {
+    label: 'SMS Composer Unavailable',
+    detail:
+      'Could not open SMS composer. Copy the message below or call 112 directly.',
+    tone: 'emergency',
+  },
+  simulated: {
+    label: 'SMS Simulated',
+    detail: '[SIMULATED] No real SMS was sent.',
+    tone: 'neutral',
+  },
+};
 
 export function NetworkFailureBanner({
   emergencyType,
@@ -34,8 +76,12 @@ export function NetworkFailureBanner({
   manualLandmark,
   contacts,
   surface = 'light',
+  isSimulated = false,
 }: NetworkFailureBannerProps) {
   const [copied, setCopied] = useState(false);
+  const [smsState, setSmsState] = useState<SmsFallbackState>(
+    isSimulated ? 'simulated' : 'prepared'
+  );
 
   const smsMessage = buildOfflineSmsMessage({
     emergencyType,
@@ -45,6 +91,15 @@ export function NetworkFailureBanner({
   });
   const smsHref = buildSmsFallbackHref(contacts, smsMessage);
   const isDark = surface === 'dark';
+  const smsMeta = SMS_STATE_META[smsState];
+
+  const handleOpenSmsComposer = () => {
+    if (isSimulated) {
+      setSmsState('simulated');
+      return;
+    }
+    setSmsState('handed_off');
+  };
 
   const handleCopy = async () => {
     if (
@@ -61,7 +116,7 @@ export function NetworkFailureBanner({
         setCopied(false);
       }, 2500);
     } catch {
-      // Clipboard may be blocked; user can still read/use the 112/SMS links.
+      // Clipboard may be blocked; user can still use 112 or SMS link.
     }
   };
 
@@ -84,10 +139,14 @@ export function NetworkFailureBanner({
           }
           aria-hidden="true"
         />
-        <div className="flex-1 space-y-2">
-          <h2 className="text-base font-semibold">
-            Network Unavailable — Offline Mode
-          </h2>
+        <div className="flex-1 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">
+              Network Unavailable — Offline Mode
+            </h2>
+            <Badge tone={smsMeta.tone}>{smsMeta.label}</Badge>
+          </div>
+
           <p
             className={
               isDark ? 'text-sm text-white/90' : 'text-sm text-navy/90'
@@ -98,19 +157,17 @@ export function NetworkFailureBanner({
             below:
           </p>
 
-          <ul
+          <p
             className={
               isDark
-                ? 'list-disc space-y-1 pl-5 text-xs text-white/85'
-                : 'list-disc space-y-1 pl-5 text-xs text-secondary-accessible'
+                ? 'rounded-[var(--radius-sm)] bg-navy/60 px-3 py-2 text-xs text-white/90'
+                : 'rounded-[var(--radius-sm)] bg-white/80 px-3 py-2 text-xs text-navy'
             }
           >
-            <li>Call national emergency number 112 directly over cellular.</li>
-            <li>Send a pre-filled SMS to your Trusted Contacts.</li>
-            <li>Copy your emergency message with coordinates/landmark.</li>
-          </ul>
+            {smsMeta.detail}
+          </p>
 
-          <div className="flex flex-wrap gap-2 pt-2">
+          <div className="flex flex-wrap gap-2 pt-1">
             <a
               href="tel:112"
               className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] bg-emergency-red px-4 py-2 text-sm font-semibold text-white hover:bg-emergency-red-hover"
@@ -121,6 +178,7 @@ export function NetworkFailureBanner({
 
             <a
               href={smsHref}
+              onClick={handleOpenSmsComposer}
               className={
                 isDark
                   ? 'inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-navy-border bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy-elevated'
@@ -148,6 +206,35 @@ export function NetworkFailureBanner({
               {copied ? 'Copied Message' : 'Copy Offline Message'}
             </Button>
           </div>
+
+          {smsState === 'handed_off' ? (
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                variant="success"
+                size="sm"
+                onClick={() => {
+                  setSmsState('confirmed');
+                }}
+                leftIcon={
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                }
+              >
+                Confirm SMS Sent
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setSmsState('failed');
+                }}
+                leftIcon={
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                }
+              >
+                SMS Failed / Not Supported
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
     </Card>

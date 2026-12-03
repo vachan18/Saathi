@@ -9,6 +9,7 @@ export interface LanguageOption {
 export const SUPPORTED_LANGUAGES: readonly LanguageOption[] = [
   { code: 'en', nativeName: 'English', englishName: 'English' },
   { code: 'hi', nativeName: 'हिन्दी', englishName: 'Hindi' },
+  { code: 'kn', nativeName: 'ಕನ್ನಡ', englishName: 'Kannada' },
   { code: 'ta', nativeName: 'தமிழ்', englishName: 'Tamil' },
   { code: 'bn', nativeName: 'বাংলা', englishName: 'Bengali' },
   { code: 'mr', nativeName: 'मराठी', englishName: 'Marathi' },
@@ -75,6 +76,16 @@ const COPY_BY_LANGUAGE: Record<LanguageCode, LocalizedStrings> = {
     cancelSosLabel: 'SOS रद्द करें (गलती से दबा)',
     sendNowLabel: 'अभी अलर्ट भेजें',
     safeConfirmLabel: '2 सेकंड दबाएं: मैं सुरक्षित हूँ',
+  },
+  kn: {
+    tagline: 'ನಿಮ್ಮ ತುರ್ತು ಪರಿಸ್ಥಿತಿ. ಒಂದು ಕ್ರಮ. ಸಹಾಯದ ಜಾಲ.',
+    welcomeTitle: 'SAATHI 30 ಗೆ ಸುಸ್ವಾಗತ',
+    sosButtonLabel: 'SOS ಕಳುಹಿಸಿ',
+    normalStateBadge: 'ಸಿಸ್ಟಮ್ ಸಿದ್ಧವಾಗಿದೆ • ಸಾಮಾನ್ಯ ಸ್ಥಿತಿ',
+    bystanderLabel: 'ಬೈಸ್ಟ್ಯಾಂಡರ್ ಮೋಡ್',
+    cancelSosLabel: 'SOS ರದ್ದುಮಾಡಿ',
+    sendNowLabel: 'ಈಗಲೇ ಕಳುಹಿಸಿ',
+    safeConfirmLabel: '2 ಸೆಕೆಂಡ್ ಒತ್ತಿ ಹಿಡಿಯಿರಿ: ನಾನು ಸುರಕ್ಷಿತವಾಗಿದ್ದೇನೆ',
   },
   ta: {
     tagline: 'உங்கள் அவசரம். ஒரு செயல். உதவியின் வலைப்பின்னல்.',

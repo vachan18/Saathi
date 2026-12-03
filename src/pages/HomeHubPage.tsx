@@ -11,9 +11,12 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useEmergency } from '@/app/EmergencyContext';
+import { AccessibilityControlsCard } from '@/components/emergency/AccessibilityControlsCard';
+import { EmergencyHistoryCard } from '@/components/emergency/EmergencyHistoryCard';
 import { LocationStatusCard } from '@/components/emergency/LocationStatusCard';
 import { NetworkFailureBanner } from '@/components/emergency/NetworkFailureBanner';
 import { SosCountdownOverlay } from '@/components/emergency/SosCountdownOverlay';
+import { VoiceGuardCard } from '@/components/emergency/VoiceGuardCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -45,9 +48,14 @@ export function HomeHubPage() {
     activeIncident,
     lastResolvedIncident,
     duplicateSosNotice,
+    accessibility,
+    history,
+    voiceProvider,
+    setLanguage,
     setEmergencyType,
     setBystanderMode,
     setSilentMode,
+    setAccessibility,
     refreshLocation,
     setManualLandmark,
     triggerSos,
@@ -251,6 +259,27 @@ export function HomeHubPage() {
         }}
         onManualLandmarkChange={setManualLandmark}
       />
+
+      {/* Voice-First Assistant (with Text Alternatives) */}
+      <VoiceGuardCard
+        language={onboarding.language}
+        silentMode={silentMode}
+        voiceProvider={voiceProvider}
+        onChangeLanguage={setLanguage}
+        onVoiceSosTrigger={(type) => {
+          setEmergencyType(type);
+          triggerSos({ immediate: false });
+        }}
+      />
+
+      {/* Accessibility Preferences */}
+      <AccessibilityControlsCard
+        preferences={accessibility}
+        onChange={setAccessibility}
+      />
+
+      {/* Emergency History */}
+      <EmergencyHistoryCard history={history} />
 
       {/* Trusted Contacts & Quick Shortcuts */}
       <section

@@ -26,6 +26,10 @@ import {
   defaultRescueRealtimeAdapter,
   type RescueRealtimeAdapter,
 } from '@/lib/adapters/rescueRealtimeAdapter';
+import {
+  browserVoiceProvider,
+  type VoiceProvider,
+} from '@/lib/adapters/voiceAdapter';
 import { refreshLocationSnapshot } from '@/lib/location';
 import {
   applyContactDeliveryResults,
@@ -41,19 +45,29 @@ import {
   upsertHelperParticipant,
 } from '@/lib/sosStateMachine';
 import {
+  loadAccessibilityPreferences,
   loadActiveIncident,
+  loadEmergencyHistory,
+  loadEmergencyPassport,
   loadOnboardingState,
   loadTrustedContacts,
+  saveAccessibilityPreferences,
   saveActiveIncident,
+  saveEmergencyHistory,
+  saveEmergencyPassport,
   saveOnboardingState,
   saveTrustedContacts,
 } from '@/lib/storage';
 import {
+  sanitizePlainText,
   sanitizeTypingText,
   validateTrustedContactInput,
   type ContactValidationResult,
 } from '@/lib/validation';
 import type {
+  AccessibilityPreferences,
+  EmergencyHistoryRecord,
+  EmergencyPassport,
   EmergencyType,
   IncidentSession,
   LanguageCode,
@@ -69,6 +83,7 @@ export interface EmergencyDependencies {
   readonly connectivityProvider?: ConnectivityProvider;
   readonly notificationTransport?: NotificationTransport;
   readonly realtimeAdapter?: RescueRealtimeAdapter;
+  readonly voiceProvider?: VoiceProvider;
 }
 
 export interface EmergencyContextValue {
@@ -83,6 +98,11 @@ export interface EmergencyContextValue {
   readonly activeIncident: IncidentSession | null;
   readonly lastResolvedIncident: IncidentSession | null;
   readonly duplicateSosNotice: string | null;
+  readonly passport: EmergencyPassport | null;
+  readonly passportAuthorized: boolean;
+  readonly accessibility: AccessibilityPreferences;
+  readonly history: readonly EmergencyHistoryRecord[];
+  readonly voiceProvider: VoiceProvider;
   readonly setLanguage: (language: LanguageCode) => void;
   readonly markPermissionsExplained: () => void;
   readonly completeOnboarding: () => void;
@@ -105,6 +125,10 @@ export interface EmergencyContextValue {
   readonly markSafe: () => void;
   readonly clearResolvedIncident: () => void;
   readonly dismissDuplicateNotice: () => void;
+  readonly savePassport: (passport: EmergencyPassport) => void;
+  readonly setPassportAuthorized: (authorized: boolean) => void;
+  readonly setAccessibility: (prefs: AccessibilityPreferences) => void;
+  readonly appendSilentRescueNote: (note: string) => void;
 }
 
 const EmergencyContext = createContext<EmergencyContextValue | null>(null);
@@ -126,9 +150,19 @@ export function EmergencyProvider({
     dependencies?.notificationTransport ?? defaultNotificationTransport;
   const realtimeAdapter =
     dependencies?.realtimeAdapter ?? defaultRescueRealtimeAdapter;
+  const voiceProvider = dependencies?.voiceProvider ?? browserVoiceProvider;
 
   const [onboarding, setOnboarding] = useState<OnboardingState>(() =>
     loadOnboardingState()
+  );
+  const [passport, setPassport] = useState<EmergencyPassport | null>(() =>
+    loadEmergencyPassport()
+  );
+  const [passportAuthorized, setPassportAuthorized] = useState(false);
+  const [accessibility, setAccessibilityState] =
+    useState<AccessibilityPreferences>(() => loadAccessibilityPreferences());
+  const [history, setHistory] = useState<EmergencyHistoryRecord[]>(() =>
+    loadEmergencyHistory()
   );
   const [contacts, setContacts] = useState<TrustedContact[]>(() =>
     loadTrustedContacts()
@@ -190,6 +224,33 @@ export function EmergencyProvider({
   useEffect(() => {
     saveActiveIncident(activeIncident);
   }, [activeIncident]);
+
+  useEffect(() => {
+    saveEmergencyPassport(passport);
+  }, [passport]);
+
+  useEffect(() => {
+    saveAccessibilityPreferences(accessibility);
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.classList.toggle('saathi-large-text', accessibility.largeText);
+      root.classList.toggle('saathi-high-contrast', accessibility.highContrast);
+      root.classList.toggle(
+        'saathi-reduced-motion',
+        accessibility.reducedMotion
+      );
+    }
+  }, [accessibility]);
+
+  useEffect(() => {
+    saveEmergencyHistory(history);
+  }, [history]);
+
+  useEffect(() => {
+    if (silentMode) {
+      voiceProvider.cancelSpeech();
+    }
+  }, [silentMode, voiceProvider]);
 
   // Subscribe to connectivity changes
   useEffect(() => {
@@ -524,8 +585,55 @@ export function EmergencyProvider({
       }
       const resolved = resolveIncidentSafe(prev);
       setLastResolvedIncident(resolved);
+      setHistory((prevHistory) => [
+        {
+          id: resolved.id,
+          emergencyType: resolved.emergencyType,
+          status: 'resolved_safe',
+          triggeredAt: resolved.triggeredAt,
+          resolvedAt: resolved.resolvedAt ?? Date.now(),
+          bystanderMode: resolved.bystanderMode,
+          silentMode: resolved.silentMode,
+          resolutionSummary: 'Marked safe by user',
+        },
+        ...prevHistory,
+      ]);
       dispatchDispatchedForSessionIdRef.current = null;
       return null;
+    });
+  }, []);
+
+  const savePassport = useCallback((nextPassport: EmergencyPassport) => {
+    setPassport(nextPassport);
+  }, []);
+
+  const setAccessibility = useCallback((prefs: AccessibilityPreferences) => {
+    setAccessibilityState(prefs);
+  }, []);
+
+  const appendSilentRescueNote = useCallback((note: string) => {
+    const clean = sanitizePlainText(note, 160);
+    if (!clean) {
+      return;
+    }
+    setActiveIncident((prev) => {
+      if (prev?.status !== 'active') {
+        return prev;
+      }
+      const now = Date.now();
+      return {
+        ...prev,
+        timeline: [
+          ...prev.timeline,
+          {
+            id: `SILENT-NOTE-${String(now)}`,
+            type: 'SILENT_RESCUE_NOTE',
+            label: `Text Check-In: ${clean}`,
+            timestamp: now,
+            actor: prev.bystanderMode ? 'bystander' : 'victim',
+          },
+        ],
+      };
     });
   }, []);
 
@@ -554,6 +662,11 @@ export function EmergencyProvider({
       activeIncident,
       lastResolvedIncident,
       duplicateSosNotice,
+      passport,
+      passportAuthorized,
+      accessibility,
+      history,
+      voiceProvider,
       setLanguage,
       markPermissionsExplained,
       completeOnboarding,
@@ -572,6 +685,10 @@ export function EmergencyProvider({
       markSafe,
       clearResolvedIncident,
       dismissDuplicateNotice,
+      savePassport,
+      setPassportAuthorized,
+      setAccessibility,
+      appendSilentRescueNote,
     }),
     [
       onboarding,
@@ -585,6 +702,11 @@ export function EmergencyProvider({
       activeIncident,
       lastResolvedIncident,
       duplicateSosNotice,
+      passport,
+      passportAuthorized,
+      accessibility,
+      history,
+      voiceProvider,
       setLanguage,
       markPermissionsExplained,
       completeOnboarding,
@@ -601,6 +723,9 @@ export function EmergencyProvider({
       markSafe,
       clearResolvedIncident,
       dismissDuplicateNotice,
+      savePassport,
+      setAccessibility,
+      appendSilentRescueNote,
     ]
   );
 

@@ -16,6 +16,7 @@ import { useEmergency } from '@/app/EmergencyContext';
 import { LocationStatusCard } from '@/components/emergency/LocationStatusCard';
 import { NetworkFailureBanner } from '@/components/emergency/NetworkFailureBanner';
 import { RescueOrbit } from '@/components/emergency/RescueOrbit';
+import { SilentRescuePanel } from '@/components/emergency/SilentRescuePanel';
 import { RescueRelayRoom } from '@/components/relay/RescueRelayRoom';
 import { EmptyState } from '@/components/feedback/StateViews';
 import { Badge } from '@/components/ui/Badge';
@@ -66,6 +67,7 @@ export function EmergencyDashboardPage() {
     refreshLocation,
     setManualLandmark,
     retryContactNotifications,
+    appendSilentRescueNote,
     markSafe,
     triggerSos,
   } = useEmergency();
@@ -272,8 +274,11 @@ export function EmergencyDashboardPage() {
         {/* Rescue Relay Shared Coordination Room */}
         <RescueRelayRoom incidentId={activeIncident.id} contacts={contacts} />
 
-        {/* Rescue Relay Shared Coordination Room */}
-        <RescueRelayRoom incidentId={activeIncident.id} contacts={contacts} />
+        {/* Silent Rescue Text Communication */}
+        <SilentRescuePanel
+          silentMode={activeIncident.silentMode}
+          onSendNote={appendSilentRescueNote}
+        />
 
         {/* Location Information */}
         <LocationStatusCard

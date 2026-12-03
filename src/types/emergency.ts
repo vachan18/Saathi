@@ -1,4 +1,39 @@
-export type LanguageCode = 'en' | 'hi' | 'ta' | 'bn' | 'mr';
+export type LanguageCode = 'en' | 'hi' | 'kn' | 'ta' | 'bn' | 'mr';
+
+export type SmsFallbackState =
+  'prepared' | 'handed_off' | 'confirmed' | 'failed' | 'simulated';
+
+export type VoicePermissionState =
+  'prompt' | 'granted' | 'denied' | 'unsupported';
+
+export interface AccessibilityPreferences {
+  readonly largeText: boolean;
+  readonly highContrast: boolean;
+  readonly reducedMotion: boolean;
+}
+
+export interface EmergencyPassport {
+  readonly fullName: string;
+  readonly bloodGroup: string;
+  readonly emergencyContactName: string;
+  readonly emergencyContactPhone: string;
+  readonly allergies: string;
+  readonly medicalInfo: string;
+  readonly preferredLanguage: LanguageCode;
+  readonly shareDuringSos: boolean;
+  readonly updatedAt: number;
+}
+
+export interface EmergencyHistoryRecord {
+  readonly id: string;
+  readonly emergencyType: EmergencyType;
+  readonly status: 'resolved_safe';
+  readonly triggeredAt: number;
+  readonly resolvedAt: number;
+  readonly bystanderMode: boolean;
+  readonly silentMode: boolean;
+  readonly resolutionSummary: string;
+}
 
 export type EmergencyType =
   'medical' | 'safety' | 'accident' | 'fire' | 'natural_disaster' | 'other';
@@ -125,6 +160,7 @@ export type TimelineEventType =
   | 'HELPER_ARRIVED'
   | 'CONTACT_ACKNOWLEDGED'
   | 'ASSISTANCE_COMPLETED'
+  | 'SILENT_RESCUE_NOTE'
   | 'BYSTANDER_MODE_TOGGLED'
   | 'RESOLVED_SAFE';
 

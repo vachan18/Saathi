@@ -37,7 +37,7 @@ describe('Application Routing & Accessibility Shell', () => {
     );
 
     await user.click(
-      screen.getByRole('button', { name: /validate passport shell/i })
+      screen.getByRole('button', { name: /save emergency passport/i })
     );
     expect(screen.getByRole('alert')).toHaveTextContent(
       /full name is required/i
@@ -45,10 +45,10 @@ describe('Application Routing & Accessibility Shell', () => {
 
     await user.type(screen.getByLabelText(/full name/i), 'Priya Sharma');
     await user.click(
-      screen.getByRole('button', { name: /validate passport shell/i })
+      screen.getByRole('button', { name: /save emergency passport/i })
     );
     expect(
-      screen.getByText(/passport shell validated for priya sharma/i)
+      screen.getByText(/emergency passport active for priya sharma/i)
     ).toBeInTheDocument();
   });
 

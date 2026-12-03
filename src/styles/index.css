@@ -111,3 +111,31 @@
     animation: none;
   }
 }
+
+html.saathi-large-text {
+  font-size: 118.75%;
+}
+
+html.saathi-high-contrast {
+  --color-border-light: #0f172a;
+  --color-secondary-accessible: #1e293b;
+}
+
+html.saathi-high-contrast *:focus-visible {
+  outline: 3px solid #f59e0b !important;
+  outline-offset: 2px;
+}
+
+html.saathi-reduced-motion *,
+html.saathi-reduced-motion *::before,
+html.saathi-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.saathi-reduced-motion .animate-saathi-pulse,
+html.saathi-reduced-motion .animate-saathi-orbit-ring {
+  animation: none;
+}

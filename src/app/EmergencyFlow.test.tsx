@@ -156,7 +156,7 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
         screen.getByRole('heading', { name: /readiness hub/i })
       ).toBeInTheDocument();
     });
-    expect(screen.getByText(/marked safe/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/marked safe/i).length).toBeGreaterThan(0);
   });
 
   it('2. Accidental activation recovery: canceling during countdown sends zero alerts', async () => {
