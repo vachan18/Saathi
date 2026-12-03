@@ -522,6 +522,36 @@ export function createSupabaseEmergencyService(
       };
     },
 
+    logEmergencyNote: async (
+      sessionId: string,
+      note: string
+    ): Promise<ServiceResult<DbEmergencyEventRow>> => {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) {
+        return auth;
+      }
+
+      const cleanNote = sanitizePlainText(note, 160);
+      if (!cleanNote) {
+        return {
+          ok: false,
+          code: 'VALIDATION_ERROR',
+          message: 'Note must not be empty.',
+        };
+      }
+
+      const { data, error } = await auth.data.db.rpc('log_emergency_note', {
+        p_session_id: sessionId,
+        p_note: cleanNote,
+      });
+
+      if (error) {
+        return { ok: false, ...mapSupabaseError(error) };
+      }
+
+      return { ok: true, data };
+    },
+
     subscribeToSessionRealtime: (
       sessionId: string,
       handlers: SessionRealtimeHandlers
