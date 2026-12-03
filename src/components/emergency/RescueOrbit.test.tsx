@@ -241,4 +241,41 @@ describe('RescueOrbit Visualization & Realtime Integration', () => {
     // Silent mode suppresses pulse ring animation class
     expect(container.querySelector('.animate-saathi-orbit-ring')).toBeNull();
   });
+
+  it('5. Realtime reconnection & participant inactive state update cleanly', () => {
+    const incident = makeIncident([]);
+    const reconnectingModel = buildRescueOrbitModel(
+      {
+        ...incident,
+        helpers: [
+          {
+            id: 'h-2',
+            name: 'Vikram',
+            status: 'inactive',
+            orbitTier: 2,
+            updatedAt: Date.now(),
+          },
+        ],
+      },
+      SAMPLE_LOCATION,
+      'reconnecting'
+    );
+
+    const { rerender } = render(<RescueOrbit model={reconnectingModel} />);
+    expect(screen.getByText('Reconnecting…')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /vikram, nearby helper, inactive/i })
+    ).toBeInTheDocument();
+
+    const connectedModel = buildRescueOrbitModel(
+      incident,
+      SAMPLE_LOCATION,
+      'connected'
+    );
+    rerender(<RescueOrbit model={connectedModel} />);
+    expect(screen.getByText('Realtime Live')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /vikram/i })
+    ).not.toBeInTheDocument();
+  });
 });
