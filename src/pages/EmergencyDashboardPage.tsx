@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   CheckCircle2,
   Clock,
+  Lock,
   PhoneCall,
   RefreshCw,
   ShieldAlert,
@@ -21,7 +23,6 @@ import { RescueRelayRoom } from '@/components/relay/RescueRelayRoom';
 import { EmptyState } from '@/components/feedback/StateViews';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { SelectField } from '@/components/ui/FormField';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { EMERGENCY_TYPE_LABELS, getLocalizedStrings } from '@/lib/i18n';
@@ -54,7 +55,7 @@ const DELIVERY_STATUS_META: Record<
 };
 
 export function EmergencyDashboardPage() {
-  useDocumentTitle('Emergency Dashboard');
+  useDocumentTitle('Emergency Command Center');
   const navigate = useNavigate();
   const {
     onboarding,
@@ -158,30 +159,48 @@ export function EmergencyDashboardPage() {
     realtimeState
   );
 
+  const formattedElapsed = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')}`;
+
   return (
-    <div className="min-h-dvh bg-navy px-4 py-6 text-white sm:px-6">
-      <div className="mx-auto max-w-6xl space-y-6">
-        {/* Top Zero-Think Status Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-border pb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              tone="emergency"
-              icon={<ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
+    <div className="min-h-dvh bg-navy text-white">
+      {/* Top Command Navigation Bar */}
+      <header className="sticky top-0 z-30 border-b border-navy-border bg-navy/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to={APP_ROUTES.hub}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-navy-border bg-navy-elevated px-3 py-1.5 text-xs font-medium text-secondary transition-colors hover:text-white"
             >
-              Active Emergency
-            </Badge>
-            <Badge tone="navy" className="border border-navy-border">
-              Orbit {String(activeIncident.currentOrbit)}
-            </Badge>
-            {activeIncident.bystanderMode ? (
-              <Badge tone="info">Bystander Mode</Badge>
-            ) : null}
-            {activeIncident.silentMode ? (
-              <Badge tone="neutral">Silent Rescue</Badge>
-            ) : null}
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Readiness Hub</span>
+            </Link>
+
+            <div className="flex items-center gap-2">
+              <Badge
+                tone="emergency"
+                icon={
+                  <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                }
+              >
+                Active Emergency
+              </Badge>
+              <Badge tone="navy" className="border border-navy-border">
+                Orbit {String(activeIncident.currentOrbit)}
+              </Badge>
+              {activeIncident.bystanderMode ? (
+                <Badge tone="info" className="hidden md:inline-flex">
+                  Bystander Mode
+                </Badge>
+              ) : null}
+              {activeIncident.silentMode ? (
+                <Badge tone="neutral" className="hidden md:inline-flex">
+                  Silent Rescue
+                </Badge>
+              ) : null}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Badge
               tone={isOnline ? 'success' : 'warning'}
               icon={
@@ -194,13 +213,18 @@ export function EmergencyDashboardPage() {
             >
               {isOnline ? 'Online' : 'Offline'}
             </Badge>
-            <span className="font-mono text-sm font-semibold tabular-nums text-secondary">
-              {String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:
-              {String(elapsedSec % 60).padStart(2, '0')}
+
+            <span
+              aria-label={`Session elapsed time ${formattedElapsed}`}
+              className="rounded-[10px] border border-navy-border bg-navy-elevated px-2.5 py-1 font-mono text-sm font-semibold tabular-nums text-white"
+            >
+              {formattedElapsed}
             </span>
           </div>
-        </header>
+        </div>
+      </header>
 
+      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         {/* Network Failure Warning & Alternatives */}
         {!isOnline ? (
           <NetworkFailureBanner
@@ -213,37 +237,37 @@ export function EmergencyDashboardPage() {
           />
         ) : null}
 
-        {/* 2-Column Desktop Command Center */}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start">
-          <div className="space-y-6">
-            {/* Active Incident Details */}
-            <Card surface="dark" className="text-white">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="font-mono text-xs text-secondary">
-                    Incident ID: {activeIncident.id}
-                  </p>
-                  <h1 className="mt-1 text-2xl font-bold tracking-tight">
-                    {EMERGENCY_TYPE_LABELS[activeIncident.emergencyType].label}{' '}
-                    Emergency
-                  </h1>
-                  <p className="mt-1 text-sm text-secondary">
-                    {activeIncident.bystanderMode
-                      ? 'Reported in Bystander Mode on behalf of someone in distress.'
-                      : 'Emergency coordination active. Stay visible or stay on the line if safe.'}
-                  </p>
-                </div>
-
-                <a
-                  href="tel:112"
-                  className="inline-flex min-h-14 items-center gap-2 rounded-[var(--radius-md)] bg-emergency-red px-5 py-3 text-base font-bold text-white shadow-sos-glow hover:bg-emergency-red-hover"
-                >
-                  <PhoneCall className="h-5 w-5" aria-hidden="true" />
-                  <span>Call 112</span>
-                </a>
+        {/* Prominent Incident Command Header */}
+        <section
+          aria-label="Incident command header"
+          className="rounded-[20px] border border-navy-border bg-navy-elevated p-5 shadow-[var(--shadow-elevated)] sm:p-6"
+        >
+          <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
+            <div className="space-y-2 lg:col-span-6">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="rounded-[8px] border border-navy-border bg-navy px-2.5 py-1 font-mono text-xs text-secondary">
+                  Incident ID: {activeIncident.id}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  Duplicate SOS locked
+                </span>
               </div>
 
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <h1 className="text-2xl font-bold tracking-[-0.025em] text-white sm:text-3xl">
+                {EMERGENCY_TYPE_LABELS[activeIncident.emergencyType].label}{' '}
+                Emergency
+              </h1>
+
+              <p className="max-w-2xl text-sm text-secondary">
+                {activeIncident.bystanderMode
+                  ? 'Reported in Bystander Mode on behalf of someone in distress.'
+                  : 'Emergency coordination active. Stay visible or stay on the line if safe.'}
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:col-span-6 lg:flex lg:flex-wrap lg:items-end lg:justify-end">
+              <div className="min-w-[180px] flex-1 lg:max-w-[220px]">
                 <SelectField
                   label="Update Emergency Type"
                   options={EMERGENCY_TYPE_OPTIONS}
@@ -256,165 +280,203 @@ export function EmergencyDashboardPage() {
                   }}
                   className="border-navy-border bg-navy text-white"
                 />
-                <div className="flex items-end">
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    onClick={() => {
-                      // Verify duplicate session prevention if triggered again
-                      triggerSos();
-                    }}
-                  >
-                    Session Lock Active
-                  </Button>
-                </div>
               </div>
-            </Card>
 
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  triggerSos();
+                }}
+              >
+                Session Lock Active
+              </Button>
+
+              <a
+                href="tel:112"
+                className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-emergency-red px-6 py-3 text-base font-bold text-white shadow-sos-glow transition-colors hover:bg-emergency-red-hover"
+              >
+                <PhoneCall className="h-5 w-5" aria-hidden="true" />
+                <span>Call 112</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Balanced 12-Column Command Center Grid */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+          {/* PRIMARY AREA (7 cols on desktop): Rescue Orbit + Unified Command Workspace */}
+          <div className="space-y-6 lg:col-span-7">
             {/* Rescue Orbit Signature Visualization */}
             <RescueOrbit
               model={orbitModel}
               silentMode={activeIncident.silentMode}
             />
+
+            {/* Secondary Workspace: Location + Trusted Contact Delivery in one structured panel */}
+            <section
+              aria-label="Location and trusted contact delivery"
+              className="grid gap-6 md:grid-cols-2"
+            >
+              <LocationStatusCard
+                locationState={effectiveLocationState}
+                onRefreshLocation={() => {
+                  void refreshLocation();
+                }}
+                onManualLandmarkChange={setManualLandmark}
+                surface="dark"
+              />
+
+              {/* Trusted Contact Delivery Status */}
+              <div className="rounded-[var(--radius-lg)] border border-navy-border bg-navy-elevated p-6 text-white shadow-card">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Users
+                      className="h-5 w-5 text-success-green"
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-base font-semibold">
+                      Trusted Contact Status
+                    </h2>
+                  </div>
+
+                  {isOnline &&
+                  activeIncident.contactDeliveries.some(
+                    (record) => record.status !== 'notified'
+                  ) ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        void retryContactNotifications();
+                      }}
+                      leftIcon={
+                        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                      }
+                    >
+                      Retry Delivery
+                    </Button>
+                  ) : null}
+                </div>
+
+                {activeIncident.contactDeliveries.length === 0 ? (
+                  <p className="mt-3 text-sm text-secondary">
+                    No Trusted Contacts configured. Use 112 or add contacts from
+                    the Readiness Hub when safe.
+                  </p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-navy-border">
+                    {activeIncident.contactDeliveries.map((delivery) => {
+                      const meta = DELIVERY_STATUS_META[delivery.status];
+                      return (
+                        <li
+                          key={delivery.contactId}
+                          className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+                        >
+                          <div>
+                            <p className="font-semibold text-white">
+                              {delivery.contactName}
+                            </p>
+                            <p className="font-mono text-xs text-secondary">
+                              {delivery.contactPhone}
+                            </p>
+                            {delivery.errorReason ? (
+                              <p className="mt-1 flex items-center gap-1 text-xs text-amber-200">
+                                <AlertTriangle
+                                  className="h-3.5 w-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>{delivery.errorReason}</span>
+                              </p>
+                            ) : null}
+                          </div>
+                          <Badge tone={meta.tone}>{meta.label}</Badge>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+
+            {/* Silent Rescue + Emergency Timeline */}
+            <div className="grid gap-6 md:grid-cols-2">
+              <SilentRescuePanel
+                silentMode={activeIncident.silentMode}
+                onSendNote={appendSilentRescueNote}
+              />
+
+              {/* Rescue Timeline */}
+              <div className="rounded-[var(--radius-lg)] border border-navy-border bg-navy-elevated p-6 text-white shadow-card">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Clock
+                      className="h-5 w-5 text-info-blue"
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-base font-semibold">Rescue Timeline</h2>
+                  </div>
+                  <span className="font-mono text-xs text-secondary">
+                    {String(activeIncident.timeline.length)} events
+                  </span>
+                </div>
+
+                <ol
+                  aria-label="Rescue timeline"
+                  aria-live="polite"
+                  className="mt-4 max-h-72 space-y-2.5 overflow-y-auto pr-1"
+                >
+                  {activeIncident.timeline.map((event) => (
+                    <li
+                      key={event.id}
+                      className="flex items-start justify-between gap-3 rounded-[12px] border border-navy-border bg-navy p-3 text-sm"
+                    >
+                      <div>
+                        <p className="font-medium text-white">{event.label}</p>
+                        {event.detail ? (
+                          <p className="mt-0.5 text-xs text-secondary">
+                            {event.detail}
+                          </p>
+                        ) : null}
+                      </div>
+                      <span className="shrink-0 font-mono text-xs tabular-nums text-secondary">
+                        {new Date(event.timestamp).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          second: '2-digit',
+                        })}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-6">
-            {/* Rescue Relay Shared Coordination Room */}
+          {/* SECONDARY AREA (5 cols on desktop): Rescue Relay + Safety Resolution */}
+          <div className="space-y-6 lg:col-span-5">
             <RescueRelayRoom
               incidentId={activeIncident.id}
               contacts={contacts}
             />
 
-            {/* Silent Rescue Text Communication */}
-            <SilentRescuePanel
-              silentMode={activeIncident.silentMode}
-              onSendNote={appendSilentRescueNote}
-            />
-
-            {/* Location Information */}
-            <LocationStatusCard
-              locationState={effectiveLocationState}
-              onRefreshLocation={() => {
-                void refreshLocation();
-              }}
-              onManualLandmarkChange={setManualLandmark}
-              surface="dark"
-            />
-
-            {/* Trusted Contact Delivery Status */}
-            <Card surface="dark" className="text-white">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Users
-                    className="h-5 w-5 text-success-green"
-                    aria-hidden="true"
-                  />
-                  <h2 className="text-base font-semibold">
-                    Trusted Contact Status
-                  </h2>
-                </div>
-
-                {isOnline &&
-                activeIncident.contactDeliveries.some(
-                  (record) => record.status !== 'notified'
-                ) ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      void retryContactNotifications();
-                    }}
-                    leftIcon={
-                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                    }
-                  >
-                    Retry Delivery
-                  </Button>
-                ) : null}
+            {/* Safe Resolution Control (Clearly separated from emergency actions) */}
+            <section
+              aria-label="Safe resolution"
+              className="space-y-3 rounded-[20px] border border-success-green/40 bg-navy-elevated p-6"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-white">
+                  End emergency session
+                </h2>
+                <span className="text-xs text-secondary">Hold 2s required</span>
               </div>
 
-              {activeIncident.contactDeliveries.length === 0 ? (
-                <p className="mt-3 text-sm text-secondary">
-                  No Trusted Contacts configured. Use 112 or add contacts from
-                  the Readiness Hub when safe.
-                </p>
-              ) : (
-                <ul className="mt-4 divide-y divide-navy-border">
-                  {activeIncident.contactDeliveries.map((delivery) => {
-                    const meta = DELIVERY_STATUS_META[delivery.status];
-                    return (
-                      <li
-                        key={delivery.contactId}
-                        className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
-                      >
-                        <div>
-                          <p className="font-semibold text-white">
-                            {delivery.contactName}
-                          </p>
-                          <p className="font-mono text-xs text-secondary">
-                            {delivery.contactPhone}
-                          </p>
-                          {delivery.errorReason ? (
-                            <p className="mt-1 flex items-center gap-1 text-xs text-amber-200">
-                              <AlertTriangle
-                                className="h-3.5 w-3.5 shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span>{delivery.errorReason}</span>
-                            </p>
-                          ) : null}
-                        </div>
-                        <Badge tone={meta.tone}>{meta.label}</Badge>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </Card>
-
-            {/* Rescue Timeline Foundation */}
-            <Card surface="dark" className="text-white">
-              <div className="flex items-center gap-2">
-                <Clock className="h-5 w-5 text-info-blue" aria-hidden="true" />
-                <h2 className="text-base font-semibold">Rescue Timeline</h2>
-              </div>
-
-              <ol
-                aria-label="Rescue timeline"
-                aria-live="polite"
-                className="mt-4 space-y-3"
-              >
-                {activeIncident.timeline.map((event) => (
-                  <li
-                    key={event.id}
-                    className="flex items-start justify-between gap-3 rounded-[var(--radius-md)] border border-navy-border bg-navy p-3 text-sm"
-                  >
-                    <div>
-                      <p className="font-medium text-white">{event.label}</p>
-                      {event.detail ? (
-                        <p className="mt-0.5 text-xs text-secondary">
-                          {event.detail}
-                        </p>
-                      ) : null}
-                    </div>
-                    <span className="shrink-0 font-mono text-xs tabular-nums text-secondary">
-                      {new Date(event.timestamp).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit',
-                      })}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </Card>
-
-            {/* Safe Resolution Control (Hold 2s or explicit accessible confirm) */}
-            <Card surface="dark" className="space-y-3 border-success-green/40">
-              <p className="text-center text-xs text-secondary">
-                To prevent accidental dismissal during an emergency, hold for 2
-                seconds to confirm you are safe.
+              <p className="text-xs leading-relaxed text-secondary">
+                To prevent accidental dismissal during an emergency, press and
+                hold for 2 seconds to confirm you are safe.
               </p>
+
               <button
                 type="button"
                 onPointerDown={startHoldSafe}
@@ -427,7 +489,7 @@ export function EmergencyDashboardPage() {
                   }
                 }}
                 onKeyUp={stopHold}
-                className="relative flex min-h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-md)] bg-success-green px-6 py-3 text-base font-bold text-white shadow-safe-glow hover:bg-success-green-dark"
+                className="relative flex min-h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-md)] bg-success-green px-6 py-3 text-base font-bold text-white shadow-safe-glow transition-colors hover:bg-success-green-dark"
               >
                 <span
                   aria-hidden="true"
@@ -454,10 +516,10 @@ export function EmergencyDashboardPage() {
                   Confirm I Am Safe Now (Accessible Fallback)
                 </button>
               </div>
-            </Card>
+            </section>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
