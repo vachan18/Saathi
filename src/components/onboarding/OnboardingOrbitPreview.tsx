@@ -156,7 +156,7 @@ export function OnboardingOrbitPreview({
             strokeOpacity={visibleContacts.length > 0 ? 0.7 : 1}
             strokeWidth="1.5"
             strokeDasharray={visibleContacts.length > 0 ? undefined : '4 4'}
-            className="transition-colors duration-300"
+            className="transition-colors duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)]"
           />
 
           {/* Connection lines only to actual user-added contacts */}
@@ -183,7 +183,7 @@ export function OnboardingOrbitPreview({
             stroke={centerRingStroke}
             strokeWidth="2"
             strokeDasharray={isGpsGranted ? undefined : '3 3'}
-            className="transition-colors duration-300"
+            className="transition-colors duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)]"
           />
         </svg>
 
