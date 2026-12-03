@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
-import { SwitchField, TextField } from '@/components/ui/FormField';
+import { SelectField, SwitchField, TextField } from '@/components/ui/FormField';
+import { ToastBanner } from '@/components/ui/Toast';
 
 describe('UI Primitives', () => {
   it('renders Button with accessible busy and disabled states when loading', () => {
@@ -71,5 +72,36 @@ describe('UI Primitives', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('renders SelectField disabled/error states and ToastBanner warning dismissal', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+
+    render(
+      <div>
+        <SelectField
+          label="Blood Group"
+          options={[{ value: 'O+', label: 'O+' }]}
+          disabled
+          error="Required"
+        />
+        <ToastBanner
+          message="Network check warning"
+          tone="warning"
+          onDismiss={onDismiss}
+        />
+      </div>
+    );
+
+    const select = screen.getByLabelText(/blood group/i);
+    expect(select).toBeDisabled();
+    expect(select).toHaveAttribute('aria-invalid', 'true');
+
+    expect(screen.getByText('Network check warning')).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: /dismiss notification/i })
+    );
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

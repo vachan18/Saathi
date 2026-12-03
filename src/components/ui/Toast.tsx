@@ -1,4 +1,4 @@
-import { CheckCircle2, Info, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { toastVariants } from '@/lib/motion';
 import { cn } from '@/utils/cn';
@@ -41,6 +41,11 @@ export function ToastBanner({
                 className="h-4 w-4 shrink-0 text-success-green"
                 aria-hidden="true"
               />
+            ) : tone === 'warning' ? (
+              <AlertTriangle
+                className="h-4 w-4 shrink-0 text-warning-amber"
+                aria-hidden="true"
+              />
             ) : (
               <Info
                 className="h-4 w-4 shrink-0 text-info-blue"
@@ -53,7 +58,7 @@ export function ToastBanner({
                 type="button"
                 onClick={onDismiss}
                 aria-label="Dismiss notification"
-                className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-secondary hover:bg-navy-elevated hover:text-white"
+                className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-secondary transition-[background-color,color,transform] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:bg-navy-elevated hover:text-white active:scale-95"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
