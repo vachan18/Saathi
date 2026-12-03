@@ -1,12 +1,17 @@
 import { ShieldAlert, Wifi, WifiOff } from 'lucide-react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useEmergency } from '@/app/EmergencyContext';
 import { AppNavigation } from '@/components/navigation/AppNavigation';
 import { Badge } from '@/components/ui/Badge';
 import { APP_ROUTES } from '@/lib/routes';
 
 export function AppLayout() {
-  const { isOnline } = useEmergency();
+  const { isOnline, activeIncident } = useEmergency();
+  const location = useLocation();
+  const isEmergencyActive =
+    activeIncident?.status === 'active' ||
+    activeIncident?.status === 'countdown';
+  const shouldAnimateRoute = location.pathname !== APP_ROUTES.landing;
   return (
     <div className="flex min-h-dvh flex-col bg-background text-navy">
       <a
@@ -40,19 +45,31 @@ export function AppLayout() {
 
           <AppNavigation orientation="horizontal" />
 
-          <Badge
-            tone={isOnline ? 'success' : 'warning'}
-            icon={
-              isOnline ? (
-                <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-              )
-            }
-            className="hidden sm:inline-flex"
-          >
-            {isOnline ? 'Online' : 'Offline Mode'}
-          </Badge>
+          <div className="flex items-center gap-2">
+            {isEmergencyActive ? (
+              <Link
+                to={APP_ROUTES.emergency}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emergency-red/40 bg-emergency-red px-3 py-1 text-xs font-semibold text-white shadow-sm transition-[background-color,transform] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:bg-emergency-red-hover active:scale-[0.98]"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>SOS Active</span>
+              </Link>
+            ) : null}
+
+            <Badge
+              tone={isOnline ? 'success' : 'warning'}
+              icon={
+                isOnline ? (
+                  <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+                )
+              }
+              className="hidden transition-colors duration-[var(--motion-duration-fast)] sm:inline-flex"
+            >
+              {isOnline ? 'Online' : 'Offline Mode'}
+            </Badge>
+          </div>
         </div>
       </header>
 
@@ -61,7 +78,12 @@ export function AppLayout() {
         tabIndex={-1}
         className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 sm:px-6 md:pb-12"
       >
-        <Outlet />
+        <div
+          key={location.pathname}
+          className={shouldAnimateRoute ? 'animate-saathi-fade-up' : undefined}
+        >
+          <Outlet />
+        </div>
       </main>
 
       <AppNavigation orientation="bottom" />
