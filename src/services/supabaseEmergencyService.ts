@@ -141,7 +141,7 @@ export function createSupabaseEmergencyService(
   return {
     upsertUserProfile: async (params: {
       readonly displayName: string;
-      readonly preferredLanguage?: 'en' | 'hi' | 'ta' | 'bn' | 'mr';
+      readonly preferredLanguage?: 'en' | 'hi' | 'kn' | 'ta' | 'bn' | 'mr';
       readonly helperAvailable?: boolean;
     }): Promise<ServiceResult<DbUserRow>> => {
       const auth = await requireAuthenticatedUserId();
@@ -607,3 +607,7 @@ export function createSupabaseEmergencyService(
     },
   };
 }
+
+export type SupabaseEmergencyService = ReturnType<
+  typeof createSupabaseEmergencyService
+>;

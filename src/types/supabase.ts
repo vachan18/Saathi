@@ -14,7 +14,7 @@ export interface Database {
           id: string;
           display_name: string;
           phone: string | null;
-          preferred_language: 'en' | 'hi' | 'ta' | 'bn' | 'mr';
+          preferred_language: 'en' | 'hi' | 'kn' | 'ta' | 'bn' | 'mr';
           helper_available: boolean;
           created_at: string;
           updated_at: string;
@@ -23,7 +23,7 @@ export interface Database {
           id: string;
           display_name: string;
           phone?: string | null;
-          preferred_language?: 'en' | 'hi' | 'ta' | 'bn' | 'mr';
+          preferred_language?: 'en' | 'hi' | 'kn' | 'ta' | 'bn' | 'mr';
           helper_available?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -32,7 +32,7 @@ export interface Database {
           id?: string;
           display_name?: string;
           phone?: string | null;
-          preferred_language?: 'en' | 'hi' | 'ta' | 'bn' | 'mr';
+          preferred_language?: 'en' | 'hi' | 'kn' | 'ta' | 'bn' | 'mr';
           helper_available?: boolean;
           created_at?: string;
           updated_at?: string;

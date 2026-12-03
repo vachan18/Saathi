@@ -177,6 +177,7 @@ export interface TimelineEvent {
 
 export interface IncidentSession {
   readonly id: string;
+  readonly remoteSessionId?: string;
   readonly clientSessionKey: string;
   readonly status: IncidentStatus;
   readonly emergencyType: EmergencyType;

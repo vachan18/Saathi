@@ -23,6 +23,7 @@ import {
   type NotificationTransport,
 } from '@/lib/adapters/notificationAdapter';
 import {
+  createSupabaseRescueRealtimeAdapter,
   defaultRescueRealtimeAdapter,
   type RescueRealtimeAdapter,
 } from '@/lib/adapters/rescueRealtimeAdapter';
@@ -31,6 +32,11 @@ import {
   type VoiceProvider,
 } from '@/lib/adapters/voiceAdapter';
 import { refreshLocationSnapshot } from '@/lib/location';
+import { getSupabaseClient } from '@/lib/supabaseClient';
+import {
+  createSupabaseEmergencyService,
+  type SupabaseEmergencyService,
+} from '@/services/supabaseEmergencyService';
 import {
   applyContactDeliveryResults,
   cancelCountdown as cancelCountdownState,
@@ -84,6 +90,7 @@ export interface EmergencyDependencies {
   readonly notificationTransport?: NotificationTransport;
   readonly realtimeAdapter?: RescueRealtimeAdapter;
   readonly voiceProvider?: VoiceProvider;
+  readonly supabaseService?: SupabaseEmergencyService | null;
 }
 
 export interface EmergencyContextValue {
@@ -92,6 +99,7 @@ export interface EmergencyContextValue {
   readonly locationState: LocationState;
   readonly isOnline: boolean;
   readonly realtimeState: RealtimeConnectionState;
+  readonly backendMode: 'supabase' | 'local';
   readonly emergencyType: EmergencyType;
   readonly bystanderMode: boolean;
   readonly silentMode: boolean;
@@ -148,8 +156,24 @@ export function EmergencyProvider({
     dependencies?.connectivityProvider ?? browserConnectivityProvider;
   const notificationTransport =
     dependencies?.notificationTransport ?? defaultNotificationTransport;
-  const realtimeAdapter =
-    dependencies?.realtimeAdapter ?? defaultRescueRealtimeAdapter;
+  const injectedSupabaseService = dependencies?.supabaseService;
+  const injectedRealtimeAdapter = dependencies?.realtimeAdapter;
+
+  const supabaseService = useMemo<SupabaseEmergencyService | null>(() => {
+    if (injectedSupabaseService !== undefined) {
+      return injectedSupabaseService;
+    }
+    const client = getSupabaseClient();
+    return client ? createSupabaseEmergencyService(client) : null;
+  }, [injectedSupabaseService]);
+  const realtimeAdapter = useMemo<RescueRealtimeAdapter>(() => {
+    if (injectedRealtimeAdapter) {
+      return injectedRealtimeAdapter;
+    }
+    return supabaseService
+      ? createSupabaseRescueRealtimeAdapter(supabaseService)
+      : defaultRescueRealtimeAdapter;
+  }, [injectedRealtimeAdapter, supabaseService]);
   const voiceProvider = dependencies?.voiceProvider ?? browserVoiceProvider;
 
   const [onboarding, setOnboarding] = useState<OnboardingState>(() =>
@@ -329,8 +353,21 @@ export function EmergencyProvider({
       setActiveIncident((prev) =>
         prev ? updateIncidentLocation(prev, result.snapshot) : prev
       );
+      if (
+        supabaseService &&
+        isOnlineRef.current &&
+        currentIncident.remoteSessionId
+      ) {
+        void supabaseService.updateSessionLocation({
+          sessionId: currentIncident.remoteSessionId,
+          latitude: result.snapshot.latitude,
+          longitude: result.snapshot.longitude,
+          accuracyMeters: result.snapshot.accuracyMeters,
+          locationConfidence: result.snapshot.confidence,
+        });
+      }
     }
-  }, [geolocationProvider]);
+  }, [geolocationProvider, supabaseService]);
 
   const dispatchForLockedIncident = useCallback(
     async (session: IncidentSession) => {
@@ -381,7 +418,7 @@ export function EmergencyProvider({
     };
   }, [activeIncident?.status, activeIncident?.id]);
 
-  // Trigger contact dispatch exactly once when an incident transitions to 'active'
+  // Trigger contact dispatch & Supabase session creation once when incident transitions to 'active'
   useEffect(() => {
     if (activeIncident?.status !== 'active') {
       return;
@@ -391,7 +428,37 @@ export function EmergencyProvider({
     }
     dispatchDispatchedForSessionIdRef.current = activeIncident.id;
     void dispatchForLockedIncident(activeIncident);
-  }, [activeIncident, dispatchForLockedIncident]);
+
+    if (
+      supabaseService &&
+      isOnlineRef.current &&
+      !activeIncident.remoteSessionId
+    ) {
+      const incidentId = activeIncident.id;
+      void supabaseService
+        .createEmergencySession({
+          clientSessionKey: activeIncident.clientSessionKey,
+          emergencyType: activeIncident.emergencyType,
+          bystanderMode: activeIncident.bystanderMode,
+          silentMode: activeIncident.silentMode,
+          latitude: activeIncident.location?.latitude ?? null,
+          longitude: activeIncident.location?.longitude ?? null,
+          accuracyMeters: activeIncident.location?.accuracyMeters ?? null,
+          locationConfidence:
+            activeIncident.location?.confidence ?? 'unavailable',
+          manualLandmark: activeIncident.manualLandmark,
+        })
+        .then((res) => {
+          if (res.ok) {
+            setActiveIncident((prev) =>
+              prev?.id === incidentId
+                ? { ...prev, remoteSessionId: res.data.id }
+                : prev
+            );
+          }
+        });
+    }
+  }, [activeIncident, dispatchForLockedIncident, supabaseService]);
 
   // Subscribe to real-time Rescue Orbit participant & connection updates
   useEffect(() => {
@@ -400,7 +467,16 @@ export function EmergencyProvider({
     }
 
     const incidentId = activeIncident.id;
-    return realtimeAdapter.subscribe(incidentId, {
+    const subscriptionId = activeIncident.remoteSessionId ?? incidentId;
+    if (
+      supabaseService &&
+      !activeIncident.remoteSessionId &&
+      !dependencies?.realtimeAdapter
+    ) {
+      return;
+    }
+
+    return realtimeAdapter.subscribe(subscriptionId, {
       onConnectionChange: (nextState) => {
         setRealtimeState(nextState);
       },
@@ -417,7 +493,14 @@ export function EmergencyProvider({
         );
       },
     });
-  }, [activeIncident?.id, activeIncident?.status, realtimeAdapter]);
+  }, [
+    activeIncident?.id,
+    activeIncident?.remoteSessionId,
+    activeIncident?.status,
+    dependencies?.realtimeAdapter,
+    realtimeAdapter,
+    supabaseService,
+  ]);
 
   const setLanguage = useCallback((language: LanguageCode) => {
     setOnboarding((prev) => ({ ...prev, language }));
@@ -442,6 +525,7 @@ export function EmergencyProvider({
         return validation;
       }
 
+      const nextOrder = contactsRef.current.length + 1;
       setContacts((prev) => [
         ...prev,
         {
@@ -449,14 +533,18 @@ export function EmergencyProvider({
           name: validation.value.name,
           phone: validation.value.phone,
           relationship: validation.value.relationship,
-          priorityOrder: prev.length + 1,
+          priorityOrder: nextOrder,
           status: 'pending',
         },
       ]);
 
+      if (supabaseService && isOnlineRef.current) {
+        void supabaseService.addTrustedContact(validation.value, nextOrder);
+      }
+
       return validation;
     },
-    []
+    [supabaseService]
   );
 
   const removeTrustedContact = useCallback((id: string) => {
@@ -603,9 +691,18 @@ export function EmergencyProvider({
     });
   }, []);
 
-  const savePassport = useCallback((nextPassport: EmergencyPassport) => {
-    setPassport(nextPassport);
-  }, []);
+  const savePassport = useCallback(
+    (nextPassport: EmergencyPassport) => {
+      setPassport(nextPassport);
+      if (supabaseService && isOnlineRef.current) {
+        void supabaseService.upsertUserProfile({
+          displayName: nextPassport.fullName,
+          preferredLanguage: nextPassport.preferredLanguage,
+        });
+      }
+    },
+    [supabaseService]
+  );
 
   const setAccessibility = useCallback((prefs: AccessibilityPreferences) => {
     setAccessibilityState(prefs);
@@ -649,6 +746,10 @@ export function EmergencyProvider({
     ? realtimeState
     : 'disconnected';
 
+  const backendMode: 'supabase' | 'local' = supabaseService
+    ? 'supabase'
+    : 'local';
+
   const value = useMemo<EmergencyContextValue>(
     () => ({
       onboarding,
@@ -656,6 +757,7 @@ export function EmergencyProvider({
       locationState,
       isOnline,
       realtimeState: effectiveRealtimeState,
+      backendMode,
       emergencyType,
       bystanderMode,
       silentMode,
@@ -696,6 +798,7 @@ export function EmergencyProvider({
       locationState,
       isOnline,
       effectiveRealtimeState,
+      backendMode,
       emergencyType,
       bystanderMode,
       silentMode,

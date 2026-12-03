@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   display_name text NOT NULL CHECK (char_length(trim(display_name)) >= 2),
   phone text,
   preferred_language text NOT NULL DEFAULT 'en'
-    CHECK (preferred_language IN ('en', 'hi', 'ta', 'bn', 'mr')),
+    CHECK (preferred_language IN ('en', 'hi', 'kn', 'ta', 'bn', 'mr')),
   helper_available boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
