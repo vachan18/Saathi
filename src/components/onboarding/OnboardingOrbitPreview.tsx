@@ -197,7 +197,7 @@ export function OnboardingOrbitPreview({
           aria-label={`YOU — center node, ${centerStatusLabel}`}
           style={{ left: '50%', top: '50%' }}
           className={cn(
-            'absolute flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-navy text-white transition-transform hover:scale-105 focus-visible:outline-white',
+            'absolute flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-navy text-white transition-[transform,border-color,box-shadow] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:scale-105 focus-visible:outline-white',
             isGpsGranted
               ? 'border-success-green shadow-safe-glow'
               : isGpsDenied
@@ -240,7 +240,7 @@ export function OnboardingOrbitPreview({
                 top: `${String(item.yPercent)}%`,
               }}
               className={cn(
-                'absolute flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-success-green bg-navy text-xs font-bold text-white shadow-safe-glow transition-transform hover:scale-110 focus-visible:outline-white',
+                'animate-saathi-fade-up absolute flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-success-green bg-navy text-xs font-bold text-white shadow-safe-glow transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:scale-110 focus-visible:outline-white',
                 isSelected && 'ring-2 ring-white ring-offset-2 ring-offset-navy'
               )}
             >
