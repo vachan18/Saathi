@@ -27,6 +27,7 @@ import { EMERGENCY_TYPE_LABELS, getLocalizedStrings } from '@/lib/i18n';
 import { APP_ROUTES } from '@/lib/routes';
 import { isValidEmergencyType } from '@/lib/validation';
 import type { EmergencyType } from '@/types/emergency';
+import { cn } from '@/utils/cn';
 
 const EMERGENCY_TYPE_OPTIONS = (
   Object.keys(EMERGENCY_TYPE_LABELS) as EmergencyType[]
@@ -213,7 +214,10 @@ export function HomeHubPage() {
                   type="button"
                   onClick={handleSosTrigger}
                   aria-label={strings.sosButtonLabel}
-                  className="animate-saathi-pulse flex h-32 w-32 flex-col items-center justify-center rounded-full bg-emergency-red px-2 text-white shadow-sos-glow transition-transform hover:scale-105 active:scale-95 focus-visible:outline-white"
+                  className={cn(
+                    'flex h-32 w-32 flex-col items-center justify-center rounded-full bg-emergency-red px-2 text-white shadow-sos-glow transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:scale-105 active:scale-95 focus-visible:outline-white',
+                    !silentMode && 'animate-saathi-pulse'
+                  )}
                 >
                   <ShieldAlert className="h-9 w-9" aria-hidden="true" />
                   <span className="mt-1.5 text-sm font-bold tracking-wide">

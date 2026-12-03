@@ -372,9 +372,11 @@ export function PassportPage() {
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-navy-elevated">
                     <div
-                      style={{ width: `${String(completionPercent)}%` }}
+                      style={{
+                        transform: `scaleX(${String(completionPercent / 100)})`,
+                      }}
                       className={cn(
-                        'h-full rounded-full transition-all duration-300',
+                        'h-full w-full origin-left rounded-full transition-[transform,background-color] duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)]',
                         completionPercent === 100
                           ? 'bg-success-green'
                           : 'bg-white'

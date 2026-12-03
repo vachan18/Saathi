@@ -224,14 +224,14 @@ export function SwitchField({
           onCheckedChange(!checked);
         }}
         className={cn(
-          'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150',
+          'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]',
           checked ? 'bg-success-green' : 'bg-secondary/50'
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
-            'inline-block h-6 w-6 rounded-full bg-white shadow-xs transition-transform duration-150',
+            'inline-block h-6 w-6 rounded-full bg-white shadow-xs transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]',
             checked ? 'translate-x-5' : 'translate-x-0'
           )}
         />

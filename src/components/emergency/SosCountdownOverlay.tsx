@@ -1,9 +1,14 @@
 import { AlertOctagon, Send, ShieldAlert, XCircle } from 'lucide-react';
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { SelectField } from '@/components/ui/FormField';
 import { EMERGENCY_TYPE_LABELS, getLocalizedStrings } from '@/lib/i18n';
+import {
+  MOTION_DURATION,
+  MOTION_EASE,
+  scaleOverlayVariants,
+} from '@/lib/motion';
 import { isValidEmergencyType } from '@/lib/validation';
 import type {
   EmergencyType,
@@ -46,10 +51,11 @@ export function SosCountdownOverlay({
       aria-labelledby="sos-countdown-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-navy/95 p-4 text-white backdrop-blur-xs"
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.16, ease: 'easeOut' }}
+      <m.div
+        variants={scaleOverlayVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
         className="w-full max-w-md space-y-6 rounded-[var(--radius-xl)] border border-navy-border bg-navy-elevated p-6 text-center shadow-2xl"
       >
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -77,7 +83,17 @@ export function SosCountdownOverlay({
           aria-hidden="true"
           className="mx-auto flex h-28 w-28 items-center justify-center rounded-full border-4 border-emergency-red bg-emergency-red/15 font-mono text-5xl font-bold tabular-nums text-white shadow-sos-glow"
         >
-          {String(incident.countdownRemainingSec)}
+          <m.span
+            key={incident.countdownRemainingSec}
+            initial={{ scale: 1.12, opacity: 0.75 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{
+              duration: MOTION_DURATION.fast,
+              ease: MOTION_EASE.decelerate,
+            }}
+          >
+            {String(incident.countdownRemainingSec)}
+          </m.span>
         </div>
 
         <div className="text-left">
@@ -120,7 +136,7 @@ export function SosCountdownOverlay({
           <AlertOctagon className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Session {incident.id}</span>
         </p>
-      </motion.div>
+      </m.div>
     </div>
   );
 }

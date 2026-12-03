@@ -12,10 +12,11 @@ import {
   Users,
   WifiOff,
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { formatRelativeTimestamp } from '@/lib/location';
+import { orbitNodeVariants } from '@/lib/motion';
 import {
   ORBIT_CENTER,
   ORBIT_VIEWBOX_SIZE,
@@ -310,7 +311,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                     node.participant.isActiveResponder ? '2.5' : '1.5'
                   }
                   strokeDasharray={meta.strokeDasharray}
-                  className="transition-all duration-300"
+                  className="transition-[stroke,stroke-opacity,stroke-width] duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)]"
                 />
               );
             })}
@@ -346,7 +347,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
             aria-label={`Central Emergency Node: ${model.center.label}`}
             style={{ left: '50%', top: '50%' }}
             className={cn(
-              'absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-emergency-red text-white shadow-sos-glow transition-transform duration-200 hover:scale-105 focus-visible:outline-white',
+              'absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-emergency-red text-white shadow-sos-glow transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:scale-105 focus-visible:outline-white',
               selectedId === 'center'
                 ? 'border-white ring-2 ring-white/40'
                 : 'border-emergency-red-hover'
@@ -369,12 +370,14 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
             const isSelected = selectedId === participant.id;
 
             return (
-              <motion.button
+              <m.button
                 key={participant.id}
                 type="button"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
+                variants={orbitNodeVariants}
+                initial="hidden"
+                animate="visible"
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => {
                   setSelectedId(participant.id);
                 }}
@@ -385,7 +388,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                   top: `${String(node.yPercent)}%`,
                 }}
                 className={cn(
-                  'absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors duration-300 hover:scale-110 focus-visible:outline-white',
+                  'absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)] focus-visible:outline-white',
                   meta.nodeClasses,
                   isSelected &&
                     'ring-2 ring-white ring-offset-2 ring-offset-navy'
@@ -407,7 +410,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                     <UserCheck className="h-2.5 w-2.5" />
                   </span>
                 ) : null}
-              </motion.button>
+              </m.button>
             );
           })}
         </div>

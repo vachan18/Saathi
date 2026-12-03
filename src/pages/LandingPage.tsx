@@ -181,9 +181,11 @@ export function LandingPage() {
               className="h-2 w-full overflow-hidden rounded-full bg-navy"
             >
               <div
-                style={{ width: `${String(progressPercent)}%` }}
+                style={{
+                  transform: `scaleX(${String(progressPercent / 100)})`,
+                }}
                 className={cn(
-                  'h-full rounded-full transition-[width,background-color] duration-300 ease-out',
+                  'h-full w-full origin-left rounded-full transition-[transform,background-color] duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)]',
                   isSetupComplete ? 'bg-success-green' : 'bg-white'
                 )}
               />
@@ -252,7 +254,7 @@ export function LandingPage() {
                         setActiveStep(step.id);
                       }}
                       className={cn(
-                        'relative flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] px-2.5 py-2 text-xs font-semibold transition-colors',
+                        'relative flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] px-2.5 py-2 text-xs font-semibold transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]',
                         isActive
                           ? 'text-navy'
                           : 'text-secondary-accessible hover:text-navy'
@@ -289,7 +291,7 @@ export function LandingPage() {
                 setActiveStep(1);
               }}
               className={cn(
-                'rounded-[16px] border p-5 transition-[border-color,box-shadow] duration-200',
+                'rounded-[16px] border p-5 transition-[border-color,box-shadow] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-standard)]',
                 activeStep === 1
                   ? 'border-navy bg-white shadow-card'
                   : 'border-border-light bg-background/50'
@@ -344,7 +346,7 @@ export function LandingPage() {
                 setActiveStep(2);
               }}
               className={cn(
-                'rounded-[16px] border p-5 transition-[border-color,box-shadow] duration-200',
+                'rounded-[16px] border p-5 transition-[border-color,box-shadow] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-standard)]',
                 activeStep === 2
                   ? 'border-navy bg-white shadow-card'
                   : 'border-border-light bg-background/50'
@@ -410,7 +412,7 @@ export function LandingPage() {
                 setActiveStep(3);
               }}
               className={cn(
-                'rounded-[16px] border p-5 transition-[border-color,box-shadow] duration-200',
+                'rounded-[16px] border p-5 transition-[border-color,box-shadow] duration-[var(--motion-duration-normal)] ease-[var(--motion-ease-standard)]',
                 activeStep === 3
                   ? 'border-navy bg-white shadow-card'
                   : 'border-border-light bg-background/50'

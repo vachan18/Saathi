@@ -69,7 +69,7 @@ export function Dialog({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          'w-full max-w-lg rounded-t-[var(--radius-xl)] border border-border-light bg-white p-6 text-navy shadow-xl sm:rounded-[var(--radius-xl)]',
+          'animate-saathi-dialog w-full max-w-lg rounded-t-[var(--radius-xl)] border border-border-light bg-white p-6 text-navy shadow-xl sm:rounded-[var(--radius-xl)]',
           className
         )}
       >

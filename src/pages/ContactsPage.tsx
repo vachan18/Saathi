@@ -90,7 +90,7 @@ export function ContactsPage() {
       ) : (
         <ul aria-label="Trusted contacts list" className="space-y-3">
           {contacts.map((contact) => (
-            <li key={contact.id}>
+            <li key={contact.id} className="animate-saathi-fade-up">
               <Card
                 padding="compact"
                 className="flex flex-wrap items-center justify-between gap-3"
