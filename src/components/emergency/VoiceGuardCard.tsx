@@ -156,7 +156,7 @@ export function VoiceGuardCard({
           {isListening ? (
             <Badge
               tone="emergency"
-              className="animate-saathi-pulse"
+              className={!silentMode ? 'animate-saathi-pulse' : undefined}
               icon={<Mic className="h-3.5 w-3.5" aria-hidden="true" />}
             >
               Listening…

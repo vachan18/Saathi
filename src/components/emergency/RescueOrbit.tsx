@@ -281,7 +281,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
               fill="none"
               stroke={model.activeResponderCount > 0 ? '#16A37A' : '#334866'}
               strokeWidth="1.5"
-              className="transition-colors duration-300"
+              className="transition-colors duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)]"
             />
 
             {/* Ring distance labels */}
@@ -354,7 +354,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                   : undefined
               }
               className={cn(
-                'transition-colors duration-300',
+                'transition-colors duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)]',
                 !silentMode && 'animate-saathi-orbit-ring'
               )}
             />
