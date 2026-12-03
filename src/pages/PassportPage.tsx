@@ -47,7 +47,10 @@ export function PassportPage() {
     contacts,
     passport,
     passportAuthorized,
+    passportPersistenceMode,
     savePassport,
+    revokePassportSharing,
+    deletePassport,
     setPassportAuthorized,
   } = useEmergency();
 
@@ -94,7 +97,7 @@ export function PassportPage() {
   const completedFieldsCount = completionChecks.filter(Boolean).length;
   const completionPercent = Math.round((completedFieldsCount / 5) * 100);
 
-  const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaveError(undefined);
     const cleanName = sanitizePlainText(fullName, 60);
@@ -106,7 +109,7 @@ export function PassportPage() {
     setNameError(undefined);
     setIsSaving(true);
     try {
-      savePassport({
+      const result = await savePassport({
         fullName: cleanName,
         bloodGroup,
         emergencyContactName: sanitizePlainText(emergencyContactName, 60),
@@ -117,8 +120,19 @@ export function PassportPage() {
         shareDuringSos,
         updatedAt: Date.now(),
       });
+      if (!result.ok) {
+        setSaveError(
+          result.error ??
+            'Authentication is required to save your Emergency Passport.'
+        );
+        return;
+      }
       setPassportAuthorized(true);
-      setToastMessage('Digital Emergency Passport saved.');
+      setToastMessage(
+        result.persistedToServer
+          ? 'Digital Emergency Passport saved to authenticated account.'
+          : 'Emergency Passport active for this session only (not stored in localStorage).'
+      );
     } catch {
       setSaveError(
         'Could not save your Emergency Passport. Please check your entries and try again.'
@@ -126,6 +140,30 @@ export function PassportPage() {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleRevokeAndDelete = async () => {
+    setSaveError(undefined);
+    const revokeRes = await revokePassportSharing();
+    if (!revokeRes.ok) {
+      setSaveError(
+        revokeRes.error ?? 'Could not revoke Emergency Passport sharing.'
+      );
+      return;
+    }
+    const deleteRes = await deletePassport();
+    if (!deleteRes.ok) {
+      setSaveError(deleteRes.error ?? 'Could not delete Emergency Passport.');
+      return;
+    }
+    setFullName('');
+    setBloodGroup('');
+    setEmergencyContactName('');
+    setEmergencyContactPhone('');
+    setAllergies('');
+    setMedicalInfo('');
+    setShareDuringSos(false);
+    setToastMessage('Emergency Passport sharing revoked and record deleted.');
   };
 
   return (
@@ -338,7 +376,9 @@ export function PassportPage() {
         <div className="lg:col-span-7">
           {!passport || passportAuthorized ? (
             <form
-              onSubmit={handleSubmit}
+              onSubmit={(event) => {
+                void handleSubmit(event);
+              }}
               noValidate
               className="divide-y divide-border-light rounded-[20px] border border-border-light bg-white shadow-card"
             >
@@ -479,13 +519,32 @@ export function PassportPage() {
                   SOS.
                 </p>
 
-                <div className="mt-4">
+                <div className="mt-4 space-y-4">
                   <SwitchField
                     label="Share Passport with Accepted Responders During SOS"
                     description="When disabled, medical details remain private even during an active emergency."
                     checked={shareDuringSos}
                     onCheckedChange={setShareDuringSos}
                   />
+
+                  {passport ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emergency-red/20 bg-emergency-red-tint/40 p-3.5">
+                      <p className="text-xs text-secondary-accessible">
+                        Revoke responder access immediately and purge your
+                        medical passport record.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          void handleRevokeAndDelete();
+                        }}
+                      >
+                        Revoke & Delete Passport
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               </section>
 
@@ -507,7 +566,11 @@ export function PassportPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-xs text-secondary-accessible">
                     <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Saved locally and synced when authorized.</span>
+                    <span>
+                      {passportPersistenceMode === 'authenticated_server'
+                        ? 'Protected by authenticated server-side access control. Never stored in localStorage.'
+                        : 'Session-only in-memory mode. Never stored in browser localStorage.'}
+                    </span>
                   </div>
 
                   <Button
