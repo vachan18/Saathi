@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Engineering & Security Docs
+    url: https://github.com/OWNER/REPO/blob/main/docs/SECURITY-AND-PRIVACY.md
+    about: Review security, privacy, and workflow policies before opening an issue.
