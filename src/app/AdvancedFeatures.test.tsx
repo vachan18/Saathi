@@ -9,6 +9,7 @@ import {
   speakFeedbackIfAllowed,
   type VoiceProvider,
 } from '@/lib/adapters/voiceAdapter';
+import type { SupabaseEmergencyService } from '@/services/supabaseEmergencyService';
 
 function createOfflineConnectivity(): ConnectivityProvider {
   return {
@@ -158,6 +159,12 @@ describe('SAATHI 30 Advanced Features', () => {
     // Legacy plaintext passport entry must be purged on mount
     expect(window.localStorage.getItem('saathi30.v1.passport')).toBeNull();
 
+    // SEC-01: First-time responder sharing must default to OFF (explicit opt-in required)
+    const shareSwitch = screen.getByRole('switch', {
+      name: /share passport with accepted responders during sos/i,
+    });
+    expect(shareSwitch).not.toBeChecked();
+
     await user.type(screen.getByLabelText(/full name/i), 'Priya Sharma');
     await user.type(
       screen.getByLabelText(/voluntarily provided allergies/i),
@@ -168,6 +175,20 @@ describe('SAATHI 30 Advanced Features', () => {
     );
 
     expect(screen.getByText(/penicillin/i)).toBeInTheDocument();
+    expect(screen.getByText(/private only/i)).toBeInTheDocument();
+
+    // Explicit opt-in enables SOS sharing
+    const updatedSwitch = screen.getByRole('switch', {
+      name: /share passport with accepted responders during sos/i,
+    });
+    await user.click(updatedSwitch);
+    expect(updatedSwitch).toBeChecked();
+    await user.click(
+      screen.getByRole('button', { name: /save emergency passport/i })
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/sos sharing enabled/i)).toBeInTheDocument();
+    });
     // SEC-01: Saving passport must never write plaintext medical data to localStorage
     expect(window.localStorage.getItem('saathi30.v1.passport')).toBeNull();
 
@@ -245,5 +266,120 @@ describe('SAATHI 30 Advanced Features', () => {
 
     expect(screen.getByText('1 Recorded')).toBeInTheDocument();
     expect(screen.getByText('Resolved Safe')).toBeInTheDocument();
+  });
+
+  it('6. Hydrates Passport asynchronously from server while preserving unsaved user edits and supports save/revoke/delete', async () => {
+    const user = userEvent.setup();
+
+    let resolveGetPassport!: (value: {
+      ok: true;
+      data: {
+        fullName: string;
+        bloodGroup: string;
+        emergencyContactName: string;
+        emergencyContactPhone: string;
+        allergies: string;
+        medicalInfo: string;
+        preferredLanguage: 'en';
+        shareDuringSos: boolean;
+        updatedAt: number;
+      };
+    }) => void;
+
+    const asyncGetPassport = new Promise<{
+      ok: true;
+      data: {
+        fullName: string;
+        bloodGroup: string;
+        emergencyContactName: string;
+        emergencyContactPhone: string;
+        allergies: string;
+        medicalInfo: string;
+        preferredLanguage: 'en';
+        shareDuringSos: boolean;
+        updatedAt: number;
+      };
+    }>((resolve) => {
+      resolveGetPassport = resolve;
+    });
+
+    const mockSupabaseService = {
+      getEmergencyPassport: vi.fn(() => asyncGetPassport),
+      upsertEmergencyPassport: vi.fn((p: unknown) =>
+        Promise.resolve({ ok: true, data: p })
+      ),
+      upsertUserProfile: vi.fn(() => Promise.resolve({ ok: true, data: {} })),
+      revokePassportSosSharing: vi.fn(() =>
+        Promise.resolve({ ok: true, data: true })
+      ),
+      deleteEmergencyPassport: vi.fn(() =>
+        Promise.resolve({ ok: true, data: null })
+      ),
+    } as unknown as SupabaseEmergencyService;
+
+    render(
+      <MemoryRouter initialEntries={['/passport']}>
+        <AppRoutes
+          emergencyDependencies={{
+            supabaseService: mockSupabaseService,
+          }}
+        />
+      </MemoryRouter>
+    );
+
+    // User begins typing an unsaved edit before async server hydration completes
+    const nameInput = screen.getByLabelText(/full name/i);
+    await user.type(nameInput, 'Unsaved Custom Name');
+    expect(nameInput).toHaveValue('Unsaved Custom Name');
+
+    // Background server hydration arrives
+    resolveGetPassport({
+      ok: true,
+      data: {
+        fullName: 'Server Priya',
+        bloodGroup: 'B+',
+        emergencyContactName: 'Meera',
+        emergencyContactPhone: '+919876543210',
+        allergies: 'Latex',
+        medicalInfo: 'Asthma',
+        preferredLanguage: 'en',
+        shareDuringSos: false,
+        updatedAt: Date.now(),
+      },
+    });
+
+    // Authorize view once server passport arrives; unedited fields hydrate while unsaved fullName edit is preserved
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /authorize view/i })
+      ).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: /authorize view/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(/voluntarily provided allergies/i)
+      ).toHaveValue('Latex');
+    });
+    expect(screen.getByLabelText(/full name/i)).toHaveValue(
+      'Unsaved Custom Name'
+    );
+
+    // Save -> calls upsertEmergencyPassport
+    await user.click(
+      screen.getByRole('button', { name: /save emergency passport/i })
+    );
+    await waitFor(() => {
+      expect(mockSupabaseService.upsertEmergencyPassport).toHaveBeenCalled();
+    });
+
+    // Revoke & Delete -> calls revokePassportSosSharing and deleteEmergencyPassport
+    await user.click(
+      screen.getByRole('button', { name: /revoke & delete passport/i })
+    );
+    await waitFor(() => {
+      expect(mockSupabaseService.revokePassportSosSharing).toHaveBeenCalled();
+      expect(mockSupabaseService.deleteEmergencyPassport).toHaveBeenCalled();
+    });
   });
 });

@@ -54,22 +54,42 @@ export function PassportPage() {
     setPassportAuthorized,
   } = useEmergency();
 
-  const [fullName, setFullName] = useState(passport?.fullName ?? '');
-  const [bloodGroup, setBloodGroup] = useState(passport?.bloodGroup ?? '');
-  const [emergencyContactName, setEmergencyContactName] = useState(
-    passport?.emergencyContactName ?? ''
-  );
-  const [emergencyContactPhone, setEmergencyContactPhone] = useState(
-    passport?.emergencyContactPhone ?? ''
-  );
-  const [allergies, setAllergies] = useState(passport?.allergies ?? '');
-  const [medicalInfo, setMedicalInfo] = useState(passport?.medicalInfo ?? '');
-  const [preferredLanguage, setPreferredLanguage] = useState<LanguageCode>(
-    passport?.preferredLanguage ?? onboarding.language
-  );
-  const [shareDuringSos, setShareDuringSos] = useState(
-    passport?.shareDuringSos ?? true
-  );
+  interface PassportFormDraft {
+    readonly fullName?: string;
+    readonly bloodGroup?: string;
+    readonly emergencyContactName?: string;
+    readonly emergencyContactPhone?: string;
+    readonly allergies?: string;
+    readonly medicalInfo?: string;
+    readonly preferredLanguage?: LanguageCode;
+    readonly shareDuringSos?: boolean;
+  }
+
+  const [draft, setDraft] = useState<PassportFormDraft>({});
+
+  // SEC-01: Hydrate form fields from async server state while preserving any unsaved user edits.
+  // First-time responder sharing defaults to OFF (false) and requires explicit opt-in.
+  const fullName = draft.fullName ?? passport?.fullName ?? '';
+  const bloodGroup = draft.bloodGroup ?? passport?.bloodGroup ?? '';
+  const emergencyContactName =
+    draft.emergencyContactName ?? passport?.emergencyContactName ?? '';
+  const emergencyContactPhone =
+    draft.emergencyContactPhone ?? passport?.emergencyContactPhone ?? '';
+  const allergies = draft.allergies ?? passport?.allergies ?? '';
+  const medicalInfo = draft.medicalInfo ?? passport?.medicalInfo ?? '';
+  const preferredLanguage: LanguageCode =
+    draft.preferredLanguage ??
+    passport?.preferredLanguage ??
+    onboarding.language;
+  const shareDuringSos =
+    draft.shareDuringSos ?? passport?.shareDuringSos ?? false;
+
+  const updateDraft = <K extends keyof PassportFormDraft>(
+    field: K,
+    value: PassportFormDraft[K]
+  ) => {
+    setDraft((prev) => ({ ...prev, [field]: value }));
+  };
   const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
@@ -127,6 +147,7 @@ export function PassportPage() {
         );
         return;
       }
+      setDraft({});
       setPassportAuthorized(true);
       setToastMessage(
         result.persistedToServer
@@ -156,13 +177,7 @@ export function PassportPage() {
       setSaveError(deleteRes.error ?? 'Could not delete Emergency Passport.');
       return;
     }
-    setFullName('');
-    setBloodGroup('');
-    setEmergencyContactName('');
-    setEmergencyContactPhone('');
-    setAllergies('');
-    setMedicalInfo('');
-    setShareDuringSos(false);
+    setDraft({});
     setToastMessage('Emergency Passport sharing revoked and record deleted.');
   };
 
@@ -397,7 +412,7 @@ export function PassportPage() {
                     placeholder="e.g. Priya Sharma"
                     value={fullName}
                     onChange={(event) => {
-                      setFullName(event.target.value);
+                      updateDraft('fullName', event.target.value);
                     }}
                     error={nameError}
                     required
@@ -407,7 +422,7 @@ export function PassportPage() {
                     options={BLOOD_GROUP_OPTIONS}
                     value={bloodGroup}
                     onChange={(event) => {
-                      setBloodGroup(event.target.value);
+                      updateDraft('bloodGroup', event.target.value);
                     }}
                   />
                 </div>
@@ -418,7 +433,10 @@ export function PassportPage() {
                     options={LANGUAGE_OPTIONS}
                     value={preferredLanguage}
                     onChange={(event) => {
-                      setPreferredLanguage(event.target.value as LanguageCode);
+                      updateDraft(
+                        'preferredLanguage',
+                        event.target.value as LanguageCode
+                      );
                     }}
                   />
                 </div>
@@ -440,7 +458,7 @@ export function PassportPage() {
                     placeholder="e.g. Penicillin, Peanuts"
                     value={allergies}
                     onChange={(event) => {
-                      setAllergies(event.target.value);
+                      updateDraft('allergies', event.target.value);
                     }}
                   />
                   <TextField
@@ -448,7 +466,7 @@ export function PassportPage() {
                     placeholder="e.g. Asthma inhaler in front pocket"
                     value={medicalInfo}
                     onChange={(event) => {
-                      setMedicalInfo(event.target.value);
+                      updateDraft('medicalInfo', event.target.value);
                     }}
                   />
                 </div>
@@ -491,7 +509,7 @@ export function PassportPage() {
                     placeholder="e.g. Meera Sharma"
                     value={emergencyContactName}
                     onChange={(event) => {
-                      setEmergencyContactName(event.target.value);
+                      updateDraft('emergencyContactName', event.target.value);
                     }}
                   />
                   <TextField
@@ -500,7 +518,7 @@ export function PassportPage() {
                     placeholder="+91 98765 43210"
                     value={emergencyContactPhone}
                     onChange={(event) => {
-                      setEmergencyContactPhone(event.target.value);
+                      updateDraft('emergencyContactPhone', event.target.value);
                     }}
                   />
                 </div>
@@ -524,7 +542,9 @@ export function PassportPage() {
                     label="Share Passport with Accepted Responders During SOS"
                     description="When disabled, medical details remain private even during an active emergency."
                     checked={shareDuringSos}
-                    onCheckedChange={setShareDuringSos}
+                    onCheckedChange={(checked) => {
+                      updateDraft('shareDuringSos', checked);
+                    }}
                   />
 
                   {passport ? (

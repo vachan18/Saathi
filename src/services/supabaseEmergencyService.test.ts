@@ -14,6 +14,7 @@ import schemaSql from '../../supabase/migrations/202612030001_initial_schema.sql
 import rlsSql from '../../supabase/migrations/202612030002_rls_and_atomic_rpcs.sql?raw';
 import passportSql from '../../supabase/migrations/202612030003_emergency_passports.sql?raw';
 import eventIntegritySql from '../../supabase/migrations/202612030004_emergency_event_integrity.sql?raw';
+import privilegesSql from '../../supabase/migrations/202612030005_function_privileges_and_concurrency.sql?raw';
 
 function makeFakeJwt(role: string): string {
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
@@ -544,6 +545,172 @@ describe('Supabase Security, Migrations & Service Integration', () => {
       expect(validRes.data.event_type).toBe('SILENT_RESCUE_NOTE');
       expect(validRes.data.actor_role).toBe('helper');
       expect(validRes.data.actor_user_id).toBe('helper-user-1');
+    }
+  });
+
+  it('10. Audits all SECURITY DEFINER functions for explicit PUBLIC/anon revocation, least-privilege grants, and search_path', () => {
+    // Every SECURITY DEFINER function must set search_path = public
+    for (const sql of [rlsSql, passportSql, eventIntegritySql, privilegesSql]) {
+      const definerCount = (sql.match(/SECURITY DEFINER/g) ?? []).length;
+      const searchPathCount = (sql.match(/SET search_path = public/g) ?? [])
+        .length;
+      expect(searchPathCount).toBeGreaterThanOrEqual(definerCount);
+    }
+
+    // Internal trigger functions must revoke execution from PUBLIC, anon, AND authenticated
+    for (const triggerFn of [
+      'public.set_updated_at()',
+      'public.prevent_participant_role_escalation()',
+      'public.log_emergency_session_event()',
+      'public.log_rescue_task_created_event()',
+    ]) {
+      expect(privilegesSql).toContain(
+        `REVOKE ALL ON FUNCTION ${triggerFn} FROM PUBLIC, anon, authenticated;`
+      );
+    }
+
+    // Client-callable RPCs and RLS helpers must revoke PUBLIC/anon and grant only to authenticated
+    for (const rpcFn of [
+      'public.is_session_participant(uuid)',
+      'public.get_session_role(uuid)',
+      'public.accept_rescue_task(uuid, text)',
+      'public.transition_rescue_task(uuid, text, text)',
+      'public.get_responder_emergency_passport(uuid)',
+      'public.revoke_emergency_passport_sharing()',
+      'public.log_emergency_note(uuid, text)',
+    ]) {
+      expect(privilegesSql).toContain(
+        `REVOKE ALL ON FUNCTION ${rpcFn} FROM PUBLIC, anon;`
+      );
+      expect(privilegesSql).toContain(
+        `GRANT EXECUTE ON FUNCTION ${rpcFn} TO authenticated;`
+      );
+    }
+  });
+
+  it('11. Enforces concurrency-safe passport access during revocation, session resolution, participant removal, and rejects forged events', async () => {
+    expect(privilegesSql).toContain('FOR SHARE');
+
+    let sharingRevoked = false;
+    let sessionResolved = false;
+    let participantActive = true;
+
+    const dynamicClient = {
+      auth: {
+        getUser: () =>
+          Promise.resolve({
+            data: { user: { id: 'responder-user-1' } },
+            error: null,
+          }),
+      },
+      rpc: (fn: string) => {
+        if (fn === 'revoke_emergency_passport_sharing') {
+          sharingRevoked = true;
+          return Promise.resolve({ data: true, error: null });
+        }
+        if (fn === 'get_responder_emergency_passport') {
+          if (sessionResolved) {
+            return Promise.resolve({
+              data: null,
+              error: {
+                code: '42501',
+                message:
+                  'FORBIDDEN: Emergency passport is only accessible during an active SOS session',
+              },
+            });
+          }
+          if (!participantActive) {
+            return Promise.resolve({
+              data: null,
+              error: {
+                code: '42501',
+                message:
+                  'FORBIDDEN: Only active accepted responders can access emergency passport',
+              },
+            });
+          }
+          if (sharingRevoked) {
+            return Promise.resolve({
+              data: null,
+              error: {
+                code: '42501',
+                message:
+                  'FORBIDDEN: Victim has revoked SOS medical passport sharing',
+              },
+            });
+          }
+          return Promise.resolve({
+            data: [
+              {
+                full_name: 'Priya Sharma',
+                blood_group: 'O+',
+                emergency_contact_name: 'Meera',
+                emergency_contact_phone: '+919876543210',
+                allergies: 'Penicillin',
+                medical_info: 'Asthma',
+                preferred_language: 'en',
+                updated_at: new Date().toISOString(),
+              },
+            ],
+            error: null,
+          });
+        }
+        return Promise.resolve({ data: null, error: null });
+      },
+    } as unknown as TypedSupabaseClient;
+
+    const service = createSupabaseEmergencyService(dynamicClient);
+
+    // Active accepted responder with sharing ON succeeds
+    const initialRead = await service.getResponderEmergencyPassport('sess-1');
+    expect(initialRead.ok).toBe(true);
+
+    // 1. Simultaneous sharing revocation blocks subsequent responder read
+    await service.revokePassportSosSharing();
+    const afterRevoke = await service.getResponderEmergencyPassport('sess-1');
+    expect(afterRevoke.ok).toBe(false);
+    if (!afterRevoke.ok) {
+      expect(afterRevoke.code).toBe('FORBIDDEN');
+    }
+
+    // 2. Participant removal blocks responder read even if sharing is re-enabled
+    sharingRevoked = false;
+    participantActive = false;
+    const afterRemoval = await service.getResponderEmergencyPassport('sess-1');
+    expect(afterRemoval.ok).toBe(false);
+    if (!afterRemoval.ok) {
+      expect(afterRemoval.code).toBe('FORBIDDEN');
+    }
+
+    // 3. Emergency resolution blocks responder read
+    participantActive = true;
+    sessionResolved = true;
+    const afterResolve = await service.getResponderEmergencyPassport('sess-1');
+    expect(afterResolve.ok).toBe(false);
+    if (!afterResolve.ok) {
+      expect(afterResolve.code).toBe('FORBIDDEN');
+    }
+
+    // 4. Unauthenticated execution of all RPCs returns UNAUTHORIZED
+    const anonClient = {
+      auth: {
+        getUser: () => Promise.resolve({ data: { user: null }, error: null }),
+      },
+    } as unknown as TypedSupabaseClient;
+    const anonService = createSupabaseEmergencyService(anonClient);
+    const r1 = await anonService.acceptRescueTaskAtomic('t1');
+    const r2 = await anonService.transitionRescueTask({
+      taskId: 't1',
+      nextStatus: 'IN_PROGRESS',
+    });
+    const r3 = await anonService.getResponderEmergencyPassport('sess-1');
+    const r4 = await anonService.revokePassportSosSharing();
+    const r5 = await anonService.logEmergencyNote('sess-1', 'Spoofed');
+    for (const res of [r1, r2, r3, r4, r5]) {
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.code).toBe('UNAUTHORIZED');
+      }
     }
   });
 });

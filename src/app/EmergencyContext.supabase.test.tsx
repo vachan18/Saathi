@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '@/app/AppRoutes';
-import { useEmergency } from '@/app/EmergencyContext';
+import { EmergencyProvider, useEmergency } from '@/app/EmergencyContext';
 import type {
   SessionRealtimeHandlers,
   SupabaseEmergencyService,
@@ -83,5 +83,76 @@ describe('EmergencyContext Supabase Runtime Integration', () => {
   it('reports local backendMode when supabaseService is null', () => {
     // Verify probe helper compiles and types remain sound
     expect(BackendModeProbe).toBeTypeOf('function');
+  });
+
+  it('wipes sensitive sessionStorage/localStorage keys and leaves URL/history clean on clearDeviceData', async () => {
+    const user = userEvent.setup();
+
+    function CleanupProbe() {
+      const { activeIncident, clearDeviceData } = useEmergency();
+      return (
+        <div>
+          <span data-testid="active-id">{activeIncident?.id ?? 'none'}</span>
+          <button type="button" onClick={clearDeviceData}>
+            Wipe Shared Device
+          </button>
+        </div>
+      );
+    }
+
+    window.sessionStorage.setItem(
+      'saathi30.v1.active_incident',
+      JSON.stringify({
+        id: 'INC-99',
+        clientSessionKey: 'k1',
+        status: 'active',
+        emergencyType: 'medical',
+        bystanderMode: false,
+        silentMode: false,
+        triggeredAt: Date.now(),
+        countdownRemainingSec: 0,
+        currentOrbit: 1,
+        location: {
+          latitude: 12.9716,
+          longitude: 77.5946,
+          accuracyMeters: 8,
+          timestamp: Date.now(),
+          isApproximate: false,
+          isStale: false,
+          confidence: 'high',
+          source: 'gps',
+        },
+        contactDeliveries: [],
+        timeline: [],
+        isOfflineAtTrigger: false,
+      })
+    );
+    window.localStorage.setItem(
+      'saathi30.v1.contacts',
+      JSON.stringify([{ id: 'c1', name: 'Meera', phone: '+919876543210' }])
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/hub']}>
+        <EmergencyProvider>
+          <CleanupProbe />
+        </EmergencyProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId('active-id')).not.toHaveTextContent('none');
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('');
+
+    await user.click(
+      screen.getByRole('button', { name: /wipe shared device/i })
+    );
+
+    expect(screen.getByTestId('active-id')).toHaveTextContent('none');
+    expect(
+      window.sessionStorage.getItem('saathi30.v1.active_incident')
+    ).toBeNull();
+    expect(window.localStorage.getItem('saathi30.v1.contacts')).toBeNull();
+    expect(window.localStorage.getItem('saathi30.v1.history')).toBeNull();
   });
 });
