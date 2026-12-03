@@ -290,5 +290,5 @@ export function clearSensitiveDeviceData(): void {
   safeRemoveFromAllStores(STORAGE_KEYS.incident);
   safeRemoveFromAllStores(STORAGE_KEYS.contacts);
   safeRemoveFromAllStores(STORAGE_KEYS.history);
-  safeRemoveFromAllStores(STORAGE_KEYS.passport);
+  safeRemoveFromAllStores(LEGACY_PASSPORT_STORAGE_KEY);
 }
