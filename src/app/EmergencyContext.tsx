@@ -51,6 +51,7 @@ import {
   upsertHelperParticipant,
 } from '@/lib/sosStateMachine';
 import {
+  clearSensitiveDeviceData,
   loadAccessibilityPreferences,
   loadActiveIncident,
   loadEmergencyHistory,
@@ -137,6 +138,7 @@ export interface EmergencyContextValue {
   readonly setPassportAuthorized: (authorized: boolean) => void;
   readonly setAccessibility: (prefs: AccessibilityPreferences) => void;
   readonly appendSilentRescueNote: (note: string) => void;
+  readonly clearDeviceData: () => void;
 }
 
 const EmergencyContext = createContext<EmergencyContextValue | null>(null);
@@ -742,6 +744,38 @@ export function EmergencyProvider({
     setDuplicateSosNotice(null);
   }, []);
 
+  const clearDeviceData = useCallback(() => {
+    clearSensitiveDeviceData();
+    setActiveIncident(null);
+    setLastResolvedIncident(null);
+    setContacts([]);
+    setHistory([]);
+    setPassport(null);
+    setPassportAuthorized(false);
+    setLocationState((prev) => ({
+      ...prev,
+      snapshot: null,
+      manualLandmark: '',
+    }));
+  }, []);
+
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        clearDeviceData();
+      }
+    });
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [clearDeviceData]);
+
   const effectiveRealtimeState: RealtimeConnectionState = isOnline
     ? realtimeState
     : 'disconnected';
@@ -791,6 +825,7 @@ export function EmergencyProvider({
       setPassportAuthorized,
       setAccessibility,
       appendSilentRescueNote,
+      clearDeviceData,
     }),
     [
       onboarding,
@@ -829,6 +864,7 @@ export function EmergencyProvider({
       savePassport,
       setAccessibility,
       appendSilentRescueNote,
+      clearDeviceData,
     ]
   );
 

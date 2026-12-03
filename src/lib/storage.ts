@@ -16,6 +16,12 @@ const STORAGE_KEYS = {
   history: 'saathi30.v1.history',
 } as const;
 
+/** Active incident recovery expires after 2 hours and never persists in localStorage. */
+export const ACTIVE_INCIDENT_TTL_MS = 2 * 60 * 60 * 1000;
+/** Emergency history metadata is retained for at most 30 days and 25 entries. */
+export const EMERGENCY_HISTORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+export const EMERGENCY_HISTORY_MAX_RECORDS = 25;
+
 const DEFAULT_ONBOARDING: OnboardingState = {
   completed: false,
   language: 'en',
@@ -45,6 +51,48 @@ function safeWriteJson(key: string, value: unknown): void {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Ignore storage quota or private-browsing write errors without crashing SOS flow.
+  }
+}
+
+function safeReadSessionJson(key: string): unknown {
+  if (typeof window === 'undefined' || !('sessionStorage' in window)) {
+    return null;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) {
+      return null;
+    }
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function safeWriteSessionJson(key: string, value: unknown): void {
+  if (typeof window === 'undefined' || !('sessionStorage' in window)) {
+    return;
+  }
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or private-browsing write errors without crashing SOS flow.
+  }
+}
+
+function safeRemoveFromAllStores(key: string): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    if ('localStorage' in window) {
+      window.localStorage.removeItem(key);
+    }
+    if ('sessionStorage' in window) {
+      window.sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage errors
   }
 }
 
@@ -95,37 +143,63 @@ export function saveTrustedContacts(contacts: readonly TrustedContact[]): void {
   safeWriteJson(STORAGE_KEYS.contacts, contacts);
 }
 
-export function loadActiveIncident(): IncidentSession | null {
-  const parsed = safeReadJson(
+export function loadActiveIncident(
+  now: number = Date.now()
+): IncidentSession | null {
+  // SEC-03: Never persist exact coordinates / active incidents in localStorage across browser restarts.
+  if (typeof window !== 'undefined' && 'localStorage' in window) {
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.incident);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  const parsed = safeReadSessionJson(
     STORAGE_KEYS.incident
   ) as Partial<IncidentSession> | null;
   if (
     !parsed ||
     typeof parsed !== 'object' ||
     typeof parsed.id !== 'string' ||
+    typeof parsed.triggeredAt !== 'number' ||
     (parsed.status !== 'countdown' && parsed.status !== 'active')
   ) {
+    safeRemoveFromAllStores(STORAGE_KEYS.incident);
     return null;
   }
+
+  if (now - parsed.triggeredAt > ACTIVE_INCIDENT_TTL_MS) {
+    safeRemoveFromAllStores(STORAGE_KEYS.incident);
+    return null;
+  }
+
   return parsed as IncidentSession;
 }
 
-export function saveActiveIncident(incident: IncidentSession | null): void {
+export function saveActiveIncident(
+  incident: IncidentSession | null,
+  now: number = Date.now()
+): void {
+  // SEC-03: Purge any legacy localStorage copy; store active session only in tab-scoped sessionStorage.
+  if (typeof window !== 'undefined' && 'localStorage' in window) {
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.incident);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   if (
     !incident ||
     incident.status === 'idle' ||
-    incident.status === 'resolved_safe'
+    incident.status === 'resolved_safe' ||
+    now - incident.triggeredAt > ACTIVE_INCIDENT_TTL_MS
   ) {
-    if (typeof window !== 'undefined' && 'localStorage' in window) {
-      try {
-        window.localStorage.removeItem(STORAGE_KEYS.incident);
-      } catch {
-        // Ignore storage errors
-      }
-    }
+    safeRemoveFromAllStores(STORAGE_KEYS.incident);
     return;
   }
-  safeWriteJson(STORAGE_KEYS.incident, incident);
+  safeWriteSessionJson(STORAGE_KEYS.incident, incident);
 }
 
 export function loadEmergencyPassport(): EmergencyPassport | null {
@@ -184,22 +258,47 @@ export function saveAccessibilityPreferences(
   safeWriteJson(STORAGE_KEYS.accessibility, prefs);
 }
 
-export function loadEmergencyHistory(): EmergencyHistoryRecord[] {
+function pruneEmergencyHistory(
+  records: readonly unknown[],
+  now: number = Date.now()
+): EmergencyHistoryRecord[] {
+  return records
+    .filter(
+      (item): item is EmergencyHistoryRecord =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as { id?: unknown }).id === 'string' &&
+        typeof (item as { triggeredAt?: unknown }).triggeredAt === 'number' &&
+        now - (item as { triggeredAt: number }).triggeredAt <=
+          EMERGENCY_HISTORY_RETENTION_MS
+    )
+    .slice(0, EMERGENCY_HISTORY_MAX_RECORDS);
+}
+
+export function loadEmergencyHistory(
+  now: number = Date.now()
+): EmergencyHistoryRecord[] {
   const parsed = safeReadJson(STORAGE_KEYS.history);
   if (!Array.isArray(parsed)) {
     return [];
   }
-  return parsed.filter(
-    (item): item is EmergencyHistoryRecord =>
-      typeof item === 'object' &&
-      item !== null &&
-      typeof (item as { id?: unknown }).id === 'string' &&
-      typeof (item as { triggeredAt?: unknown }).triggeredAt === 'number'
-  );
+  return pruneEmergencyHistory(parsed, now);
 }
 
 export function saveEmergencyHistory(
-  history: readonly EmergencyHistoryRecord[]
+  history: readonly EmergencyHistoryRecord[],
+  now: number = Date.now()
 ): void {
-  safeWriteJson(STORAGE_KEYS.history, history);
+  safeWriteJson(STORAGE_KEYS.history, pruneEmergencyHistory(history, now));
+}
+
+/**
+ * SEC-03: Purge all sensitive incident, location, contact, history, and passport
+ * data from both sessionStorage and localStorage (e.g. on logout or shared-device cleanup).
+ */
+export function clearSensitiveDeviceData(): void {
+  safeRemoveFromAllStores(STORAGE_KEYS.incident);
+  safeRemoveFromAllStores(STORAGE_KEYS.contacts);
+  safeRemoveFromAllStores(STORAGE_KEYS.history);
+  safeRemoveFromAllStores(STORAGE_KEYS.passport);
 }

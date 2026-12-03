@@ -14,6 +14,17 @@ SAATHI 30 is an emergency-response platform. Mishandling user location, medical 
 - **No sensitive logging:** Never log coordinates, phone numbers, emergency contacts, or user identifiers to `console.*` in production builds or CI logs.
 - **Consent & transparency:** Location, microphone, camera, or notification permissions must only be requested with clear user intent and graceful fallback when denied.
 
+### Device Retention & Cleanup Rules (SEC-03)
+
+- **Active incident & exact coordinates (`saathi30.v1.active_incident`):**
+  - Stored **only** in tab-scoped `sessionStorage` (never `localStorage`) so exact GPS coordinates do not persist across browser restarts or shared-device sessions.
+  - Enforces a strict **2-hour TTL** (`ACTIVE_INCIDENT_TTL_MS`); expired, idle, or resolved (`resolved_safe`) incidents are purged immediately from storage.
+- **Emergency history (`saathi30.v1.history`):**
+  - Stores non-coordinate metadata only (incident type, timestamps, mode flags, resolution summary).
+  - Retained for a maximum of **30 days** and **25 records** (`EMERGENCY_HISTORY_RETENTION_MS`, `EMERGENCY_HISTORY_MAX_RECORDS`).
+- **Logout & shared-device cleanup:**
+  - Signing out (`SIGNED_OUT` auth event) or calling `clearDeviceData()` / `clearSensitiveDeviceData()` immediately purges active incidents, contacts, history, and passport entries from both `sessionStorage` and `localStorage`, and clears in-memory location snapshots.
+
 ## 3. Frontend Security Baseline
 
 - **XSS prevention:** Never use `dangerouslySetInnerHTML` with untrusted or user-supplied content.
