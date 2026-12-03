@@ -1,8 +1,5 @@
-import { getSupabaseClient } from '@/lib/supabaseClient';
-import {
-  createSupabaseEmergencyService,
-  type SupabaseEmergencyService,
-} from '@/services/supabaseEmergencyService';
+import { isSupabaseConfigured } from '@/lib/supabaseConfig';
+import type { SupabaseEmergencyService } from '@/services/supabaseEmergencyService';
 import type {
   OrbitHelperParticipant,
   OrbitParticipantStatus,
@@ -63,15 +60,36 @@ export function createSupabaseRescueRealtimeAdapter(
 
 export const defaultRescueRealtimeAdapter: RescueRealtimeAdapter = {
   subscribe: (sessionId, handlers) => {
-    const client = getSupabaseClient();
-    if (!client) {
+    if (!isSupabaseConfigured()) {
       handlers.onConnectionChange('disconnected');
       return () => undefined;
     }
-    const service = createSupabaseEmergencyService(client);
-    return createSupabaseRescueRealtimeAdapter(service).subscribe(
-      sessionId,
-      handlers
-    );
+
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+
+    void Promise.all([
+      import('@/lib/supabaseClient'),
+      import('@/services/supabaseEmergencyService'),
+    ]).then(([clientMod, serviceMod]) => {
+      if (cancelled) {
+        return;
+      }
+      const client = clientMod.getSupabaseClient();
+      if (!client) {
+        handlers.onConnectionChange('disconnected');
+        return;
+      }
+      const service = serviceMod.createSupabaseEmergencyService(client);
+      unsubscribe = createSupabaseRescueRealtimeAdapter(service).subscribe(
+        sessionId,
+        handlers
+      );
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   },
 };

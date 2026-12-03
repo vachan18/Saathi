@@ -32,11 +32,8 @@ import {
   type VoiceProvider,
 } from '@/lib/adapters/voiceAdapter';
 import { refreshLocationSnapshot } from '@/lib/location';
-import { getSupabaseClient } from '@/lib/supabaseClient';
-import {
-  createSupabaseEmergencyService,
-  type SupabaseEmergencyService,
-} from '@/services/supabaseEmergencyService';
+import { isSupabaseConfigured } from '@/lib/supabaseConfig';
+import type { SupabaseEmergencyService } from '@/services/supabaseEmergencyService';
 import {
   applyContactDeliveryResults,
   cancelCountdown as cancelCountdownState,
@@ -173,13 +170,13 @@ export function EmergencyProvider({
   const injectedSupabaseService = dependencies?.supabaseService;
   const injectedRealtimeAdapter = dependencies?.realtimeAdapter;
 
-  const supabaseService = useMemo<SupabaseEmergencyService | null>(() => {
-    if (injectedSupabaseService !== undefined) {
-      return injectedSupabaseService;
-    }
-    const client = getSupabaseClient();
-    return client ? createSupabaseEmergencyService(client) : null;
-  }, [injectedSupabaseService]);
+  const [dynamicSupabaseService, setDynamicSupabaseService] =
+    useState<SupabaseEmergencyService | null>(null);
+
+  const supabaseService =
+    injectedSupabaseService !== undefined
+      ? injectedSupabaseService
+      : dynamicSupabaseService;
   const realtimeAdapter = useMemo<RescueRealtimeAdapter>(() => {
     if (injectedRealtimeAdapter) {
       return injectedRealtimeAdapter;
@@ -861,21 +858,44 @@ export function EmergencyProvider({
   }, []);
 
   useEffect(() => {
-    const client = getSupabaseClient();
-    if (!client) {
+    if (injectedSupabaseService !== undefined || !isSupabaseConfigured()) {
       return;
     }
-    const {
-      data: { subscription },
-    } = client.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') {
-        clearDeviceData();
+
+    const state = { cancelled: false };
+    let authUnsubscribe: (() => void) | null = null;
+
+    void Promise.all([
+      import('@/lib/supabaseClient'),
+      import('@/services/supabaseEmergencyService'),
+    ]).then(([clientMod, serviceMod]) => {
+      if (state.cancelled) {
+        return;
       }
+      const client = clientMod.getSupabaseClient();
+      if (!client) {
+        return;
+      }
+      setDynamicSupabaseService(
+        serviceMod.createSupabaseEmergencyService(client)
+      );
+      const {
+        data: { subscription },
+      } = client.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+          clearDeviceData();
+        }
+      });
+      authUnsubscribe = () => {
+        subscription.unsubscribe();
+      };
     });
+
     return () => {
-      subscription.unsubscribe();
+      state.cancelled = true;
+      authUnsubscribe?.();
     };
-  }, [clearDeviceData]);
+  }, [injectedSupabaseService, clearDeviceData]);
 
   const effectiveRealtimeState: RealtimeConnectionState = isOnline
     ? realtimeState

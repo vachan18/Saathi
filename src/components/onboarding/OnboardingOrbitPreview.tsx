@@ -6,7 +6,6 @@ import {
   Shield,
   Users,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import type { LocationState, TrustedContact } from '@/types/emergency';
 import { cn } from '@/utils/cn';
 
@@ -195,7 +194,7 @@ export function OnboardingOrbitPreview({
             setSelectedId('center');
           }}
           aria-pressed={selectedId === 'center'}
-          aria-label={`Your center node, ${centerStatusLabel}`}
+          aria-label={`YOU — center node, ${centerStatusLabel}`}
           style={{ left: '50%', top: '50%' }}
           className={cn(
             'absolute flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-navy text-white transition-transform hover:scale-105 focus-visible:outline-white',
@@ -228,12 +227,9 @@ export function OnboardingOrbitPreview({
         {positionedContacts.map((item) => {
           const isSelected = selectedId === item.contact.id;
           return (
-            <motion.button
+            <button
               key={item.contact.id}
               type="button"
-              initial={{ opacity: 0, scale: 0.75 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
               onClick={() => {
                 setSelectedId(item.contact.id);
               }}
@@ -249,7 +245,7 @@ export function OnboardingOrbitPreview({
               )}
             >
               {getInitials(item.contact.name)}
-            </motion.button>
+            </button>
           );
         })}
       </div>
