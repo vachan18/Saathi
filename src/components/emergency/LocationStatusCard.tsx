@@ -38,6 +38,22 @@ export function LocationStatusCard({
   const isDark = surface === 'dark';
 
   const renderConfidenceBadge = () => {
+    if (isCapturing && !snapshot) {
+      return (
+        <Badge
+          tone="info"
+          icon={
+            <RefreshCw
+              className="h-3.5 w-3.5 animate-spin"
+              aria-hidden="true"
+            />
+          }
+        >
+          Acquiring GPS…
+        </Badge>
+      );
+    }
+
     if (!snapshot) {
       if (permission === 'denied') {
         return (
@@ -136,15 +152,15 @@ export function LocationStatusCard({
             Location Capture
           </h2>
         </div>
-        {renderConfidenceBadge()}
+        <div aria-live="polite">{renderConfidenceBadge()}</div>
       </div>
 
       {snapshot ? (
         <div
           className={
             isDark
-              ? 'mt-4 space-y-2 rounded-[var(--radius-md)] border border-navy-border bg-navy p-3.5 text-sm'
-              : 'mt-4 space-y-2 rounded-[var(--radius-md)] border border-border-light bg-background p-3.5 text-sm'
+              ? 'animate-saathi-fade-up mt-4 space-y-2 rounded-[var(--radius-md)] border border-navy-border bg-navy p-3.5 text-sm transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]'
+              : 'animate-saathi-fade-up mt-4 space-y-2 rounded-[var(--radius-md)] border border-border-light bg-background p-3.5 text-sm transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]'
           }
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -210,8 +226,8 @@ export function LocationStatusCard({
           role={errorMessage ? 'alert' : 'status'}
           className={
             isDark
-              ? 'mt-4 rounded-[var(--radius-md)] border border-navy-border bg-navy p-3.5 text-sm text-white/90'
-              : 'mt-4 rounded-[var(--radius-md)] border border-border-light bg-background p-3.5 text-sm text-navy'
+              ? 'animate-saathi-fade-up mt-4 rounded-[var(--radius-md)] border border-navy-border bg-navy p-3.5 text-sm text-white/90 transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]'
+              : 'animate-saathi-fade-up mt-4 rounded-[var(--radius-md)] border border-border-light bg-background p-3.5 text-sm text-navy transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]'
           }
         >
           <p className="font-medium">
