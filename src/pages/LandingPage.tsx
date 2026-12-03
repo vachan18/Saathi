@@ -12,7 +12,6 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useEmergency } from '@/app/EmergencyContext';
 import { OnboardingOrbitPreview } from '@/components/onboarding/OnboardingOrbitPreview';
@@ -181,12 +180,10 @@ export function LandingPage() {
               aria-valuenow={progressPercent}
               className="h-2 w-full overflow-hidden rounded-full bg-navy"
             >
-              <motion.div
-                initial={false}
-                animate={{ width: `${String(progressPercent)}%` }}
-                transition={{ duration: 0.3, ease: 'easeOut' }}
+              <div
+                style={{ width: `${String(progressPercent)}%` }}
                 className={cn(
-                  'h-full rounded-full transition-colors',
+                  'h-full rounded-full transition-[width,background-color] duration-300 ease-out',
                   isSetupComplete ? 'bg-success-green' : 'bg-white'
                 )}
               />
@@ -262,15 +259,7 @@ export function LandingPage() {
                       )}
                     >
                       {isActive ? (
-                        <motion.span
-                          layoutId="onboarding-step-pill"
-                          transition={{
-                            type: 'spring',
-                            stiffness: 420,
-                            damping: 32,
-                          }}
-                          className="absolute inset-0 rounded-[10px] bg-white shadow-sm"
-                        />
+                        <span className="absolute inset-0 rounded-[10px] bg-white shadow-sm" />
                       ) : null}
                       <span className="relative z-10 flex items-center gap-1.5">
                         {step.complete ? (
@@ -292,11 +281,7 @@ export function LandingPage() {
             </div>
 
             {/* Guided Step 1: Language Selection */}
-            <motion.div
-              animate={{
-                borderColor: activeStep === 1 ? '#101B2D' : '#E2E8F0',
-              }}
-              transition={{ duration: 0.2 }}
+            <div
               onFocus={() => {
                 setActiveStep(1);
               }}
@@ -304,8 +289,10 @@ export function LandingPage() {
                 setActiveStep(1);
               }}
               className={cn(
-                'rounded-[16px] border p-5 transition-shadow',
-                activeStep === 1 ? 'bg-white shadow-card' : 'bg-background/50'
+                'rounded-[16px] border p-5 transition-[border-color,box-shadow] duration-200',
+                activeStep === 1
+                  ? 'border-navy bg-white shadow-card'
+                  : 'border-border-light bg-background/50'
               )}
             >
               <div className="flex items-center justify-between gap-2">
@@ -346,14 +333,10 @@ export function LandingPage() {
                   </Button>
                 ) : null}
               </div>
-            </motion.div>
+            </div>
 
             {/* Guided Step 2: Location Permission */}
-            <motion.div
-              animate={{
-                borderColor: activeStep === 2 ? '#101B2D' : '#E2E8F0',
-              }}
-              transition={{ duration: 0.2 }}
+            <div
               onFocus={() => {
                 setActiveStep(2);
               }}
@@ -361,8 +344,10 @@ export function LandingPage() {
                 setActiveStep(2);
               }}
               className={cn(
-                'rounded-[16px] border p-5 transition-shadow',
-                activeStep === 2 ? 'bg-white shadow-card' : 'bg-background/50'
+                'rounded-[16px] border p-5 transition-[border-color,box-shadow] duration-200',
+                activeStep === 2
+                  ? 'border-navy bg-white shadow-card'
+                  : 'border-border-light bg-background/50'
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -414,14 +399,10 @@ export function LandingPage() {
                   </p>
                 ) : null}
               </div>
-            </motion.div>
+            </div>
 
             {/* Guided Step 3: Trusted Contacts */}
-            <motion.div
-              animate={{
-                borderColor: activeStep === 3 ? '#101B2D' : '#E2E8F0',
-              }}
-              transition={{ duration: 0.2 }}
+            <div
               onFocus={() => {
                 setActiveStep(3);
               }}
@@ -429,8 +410,10 @@ export function LandingPage() {
                 setActiveStep(3);
               }}
               className={cn(
-                'rounded-[16px] border p-5 transition-shadow',
-                activeStep === 3 ? 'bg-white shadow-card' : 'bg-background/50'
+                'rounded-[16px] border p-5 transition-[border-color,box-shadow] duration-200',
+                activeStep === 3
+                  ? 'border-navy bg-white shadow-card'
+                  : 'border-border-light bg-background/50'
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -530,7 +513,7 @@ export function LandingPage() {
                   ))}
                 </ul>
               ) : null}
-            </motion.div>
+            </div>
           </div>
 
           {/* Primary Actions Footer */}
