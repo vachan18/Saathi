@@ -33,7 +33,7 @@ export function FocusedShellLayout({
         >
           <Link
             to={backTo}
-            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-secondary hover:bg-navy-elevated hover:text-white"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-secondary transition-[background-color,color,transform] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:bg-navy-elevated hover:text-white active:scale-[0.98]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>{backLabel}</span>

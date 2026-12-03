@@ -56,7 +56,13 @@ export function AppRoutes({ emergencyDependencies }: AppRoutesProps) {
   return (
     <EmergencyProvider dependencies={emergencyDependencies}>
       <MotionSystemProvider>
-        <Suspense fallback={<LoadingState label="Loading SAATHI 30…" />}>
+        <Suspense
+          fallback={
+            <div className="mx-auto flex min-h-[50dvh] max-w-md items-center justify-center p-6">
+              <LoadingState label="Loading SAATHI 30…" />
+            </div>
+          }
+        >
           <Routes>
             <Route element={<AppLayout />}>
               <Route path={APP_ROUTES.landing} element={<LandingPage />} />
