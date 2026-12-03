@@ -231,6 +231,7 @@ export function HomeHubPage() {
             <div className="mx-auto mt-5 max-w-md text-left">
               <SelectField
                 label="Emergency Type"
+                surface="dark"
                 options={EMERGENCY_TYPE_OPTIONS}
                 value={emergencyType}
                 onChange={(event) => {
@@ -239,7 +240,6 @@ export function HomeHubPage() {
                     setEmergencyType(nextValue);
                   }
                 }}
-                className="border-navy-border bg-navy text-white"
               />
             </div>
           </Card>

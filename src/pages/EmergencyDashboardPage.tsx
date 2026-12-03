@@ -270,6 +270,7 @@ export function EmergencyDashboardPage() {
               <div className="min-w-[180px] flex-1 lg:max-w-[220px]">
                 <SelectField
                   label="Update Emergency Type"
+                  surface="dark"
                   options={EMERGENCY_TYPE_OPTIONS}
                   value={activeIncident.emergencyType}
                   onChange={(event) => {
@@ -278,7 +279,6 @@ export function EmergencyDashboardPage() {
                       setEmergencyType(nextValue);
                     }
                   }}
-                  className="border-navy-border bg-navy text-white"
                 />
               </div>
 

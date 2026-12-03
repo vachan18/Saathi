@@ -9,6 +9,7 @@ interface BaseFieldProps {
   readonly label: string;
   readonly hint?: string;
   readonly error?: string;
+  readonly surface?: 'light' | 'dark';
 }
 
 export interface TextFieldProps
@@ -18,6 +19,7 @@ export function TextField({
   label,
   hint,
   error,
+  surface = 'light',
   className,
   required,
   ...props
@@ -25,6 +27,7 @@ export function TextField({
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
+  const isDark = surface === 'dark' || Boolean(className?.includes('bg-navy'));
 
   const describedBy =
     [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') ||
@@ -34,7 +37,10 @@ export function TextField({
     <div className="space-y-1.5">
       <label
         htmlFor={inputId}
-        className="block text-sm font-semibold text-navy"
+        className={cn(
+          'block text-sm font-semibold',
+          isDark ? 'text-white/90' : 'text-navy'
+        )}
       >
         {label}
         {required ? (
@@ -49,16 +55,27 @@ export function TextField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'min-h-11 w-full rounded-[var(--radius-md)] border bg-white px-3.5 py-2 text-[15px] text-navy placeholder:text-secondary',
+          'min-h-11 w-full rounded-[var(--radius-md)] border px-3.5 py-2 text-[15px]',
+          isDark
+            ? 'bg-navy text-white placeholder:text-secondary'
+            : 'bg-white text-navy placeholder:text-secondary',
           error
             ? 'border-emergency-red focus-visible:outline-emergency-red'
-            : 'border-border-light',
+            : isDark
+              ? 'border-navy-border'
+              : 'border-border-light',
           className
         )}
         {...props}
       />
       {hint && !error ? (
-        <p id={hintId} className="text-[13px] text-secondary-accessible">
+        <p
+          id={hintId}
+          className={cn(
+            'text-[13px]',
+            isDark ? 'text-secondary' : 'text-secondary-accessible'
+          )}
+        >
           {hint}
         </p>
       ) : null}
@@ -89,6 +106,7 @@ export function SelectField({
   label,
   hint,
   error,
+  surface = 'light',
   options,
   className,
   required,
@@ -97,6 +115,7 @@ export function SelectField({
   const selectId = useId();
   const hintId = useId();
   const errorId = useId();
+  const isDark = surface === 'dark' || Boolean(className?.includes('bg-navy'));
 
   const describedBy =
     [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') ||
@@ -106,7 +125,10 @@ export function SelectField({
     <div className="space-y-1.5">
       <label
         htmlFor={selectId}
-        className="block text-sm font-semibold text-navy"
+        className={cn(
+          'block text-sm font-semibold',
+          isDark ? 'text-white/90' : 'text-navy'
+        )}
       >
         {label}
       </label>
@@ -116,20 +138,35 @@ export function SelectField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'min-h-11 w-full rounded-[var(--radius-md)] border bg-white px-3.5 py-2 text-[15px] text-navy',
-          error ? 'border-emergency-red' : 'border-border-light',
+          'min-h-11 w-full rounded-[var(--radius-md)] border px-3.5 py-2 text-[15px]',
+          isDark ? 'bg-navy text-white' : 'bg-white text-navy',
+          error
+            ? 'border-emergency-red'
+            : isDark
+              ? 'border-navy-border'
+              : 'border-border-light',
           className
         )}
         {...props}
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option
+            key={option.value}
+            value={option.value}
+            className={isDark ? 'bg-navy text-white' : undefined}
+          >
             {option.label}
           </option>
         ))}
       </select>
       {hint && !error ? (
-        <p id={hintId} className="text-[13px] text-secondary-accessible">
+        <p
+          id={hintId}
+          className={cn(
+            'text-[13px]',
+            isDark ? 'text-secondary' : 'text-secondary-accessible'
+          )}
+        >
           {hint}
         </p>
       ) : null}

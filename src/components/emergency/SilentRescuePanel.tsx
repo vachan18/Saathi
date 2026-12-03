@@ -90,17 +90,17 @@ export function SilentRescuePanel({
         <div className="flex-1">
           <TextField
             label="Custom Text Update"
+            surface="dark"
             placeholder="e.g. Floor 2, near stairwell"
             value={customNote}
             onChange={(event) => {
               setCustomNote(event.target.value);
             }}
-            className="border-navy-border bg-navy text-white placeholder:text-secondary"
           />
         </div>
         <Button
           type="submit"
-          variant="primary"
+          variant="secondary"
           size="md"
           leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
         >

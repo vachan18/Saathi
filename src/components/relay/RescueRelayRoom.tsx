@@ -247,9 +247,10 @@ export function RescueRelayRoom({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <SelectField
             label="Acting As"
+            surface="dark"
             options={room.participants.map((p) => ({
               value: p.id,
               label: `${p.displayName} (${p.role.replace('_', ' ')})`,
@@ -259,7 +260,7 @@ export function RescueRelayRoom({
               setActiveActorId(event.target.value);
               setErrorBanner(null);
             }}
-            className="border-navy-border bg-navy text-xs text-white"
+            className="text-xs"
           />
           <Button
             variant="secondary"
@@ -314,21 +315,21 @@ export function RescueRelayRoom({
         >
           <TextField
             label="Add Participant"
+            surface="dark"
             placeholder="e.g. Responder Vikram"
             value={participantName}
             onChange={(event) => {
               setParticipantName(event.target.value);
             }}
-            className="border-navy-border bg-navy-elevated text-white placeholder:text-secondary"
           />
           <SelectField
             label="Role"
+            surface="dark"
             options={ROLE_OPTIONS}
             value={participantRole}
             onChange={(event) => {
               setParticipantRole(event.target.value as RelayParticipantRole);
             }}
-            className="border-navy-border bg-navy-elevated text-white"
           />
           <Button
             type="submit"
@@ -350,43 +351,45 @@ export function RescueRelayRoom({
           onSubmit={(event) => {
             void handleCreateTask(event);
           }}
-          className="grid gap-2 rounded-[var(--radius-md)] border border-navy-border bg-navy p-3 sm:grid-cols-[1fr_160px_120px_auto] sm:items-end"
+          className="space-y-3 rounded-[var(--radius-md)] border border-navy-border bg-navy p-3"
         >
           <TextField
             label="Task Title"
+            surface="dark"
             placeholder="e.g. Bring first-aid kit to Gate 2"
             value={taskTitle}
             onChange={(event) => {
               setTaskTitle(event.target.value);
             }}
-            className="border-navy-border bg-navy-elevated text-white placeholder:text-secondary"
           />
-          <SelectField
-            label="Category"
-            options={CATEGORY_OPTIONS}
-            value={taskCategory}
-            onChange={(event) => {
-              setTaskCategory(event.target.value as RelayTaskCategory);
-            }}
-            className="border-navy-border bg-navy-elevated text-white"
-          />
-          <SelectField
-            label="Priority"
-            options={PRIORITY_OPTIONS}
-            value={taskPriority}
-            onChange={(event) => {
-              setTaskPriority(event.target.value as RelayTaskPriority);
-            }}
-            className="border-navy-border bg-navy-elevated text-white"
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
-          >
-            Offer Task
-          </Button>
+          <div className="grid gap-2 sm:grid-cols-[1fr_130px_auto] sm:items-end">
+            <SelectField
+              label="Category"
+              surface="dark"
+              options={CATEGORY_OPTIONS}
+              value={taskCategory}
+              onChange={(event) => {
+                setTaskCategory(event.target.value as RelayTaskCategory);
+              }}
+            />
+            <SelectField
+              label="Priority"
+              surface="dark"
+              options={PRIORITY_OPTIONS}
+              value={taskPriority}
+              onChange={(event) => {
+                setTaskPriority(event.target.value as RelayTaskPriority);
+              }}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              size="sm"
+              leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+            >
+              Offer Task
+            </Button>
+          </div>
         </form>
       </section>
 

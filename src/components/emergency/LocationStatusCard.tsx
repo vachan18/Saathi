@@ -249,17 +249,13 @@ export function LocationStatusCard({
       <div className="mt-4">
         <TextField
           label="Nearby Landmark (Fallback)"
+          surface={surface}
           placeholder="e.g. Near Metro Gate 2, opposite City Hospital"
           value={manualLandmark}
           onChange={(event) => {
             onManualLandmarkChange(event.target.value);
           }}
           hint="Always included in your emergency details if GPS is unavailable or approximate."
-          className={
-            isDark
-              ? 'border-navy-border bg-navy text-white placeholder:text-secondary'
-              : undefined
-          }
         />
       </div>
     </Card>
