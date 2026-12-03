@@ -3,6 +3,7 @@ import type { NavRouteItem } from '@/types/navigation';
 export const APP_ROUTES = {
   landing: '/',
   hub: '/hub',
+  emergency: '/emergency',
   passport: '/passport',
   contacts: '/contacts',
   simulator: '/simulator',

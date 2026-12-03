@@ -1,0 +1,574 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  browserConnectivityProvider,
+  type ConnectivityProvider,
+} from '@/lib/adapters/connectivityAdapter';
+import {
+  browserGeolocationProvider,
+  captureLocationOnce,
+  type GeolocationProvider,
+} from '@/lib/adapters/geolocationAdapter';
+import {
+  defaultNotificationTransport,
+  dispatchTrustedContactAlerts,
+  type NotificationTransport,
+} from '@/lib/adapters/notificationAdapter';
+import { refreshLocationSnapshot } from '@/lib/location';
+import {
+  applyContactDeliveryResults,
+  cancelCountdown as cancelCountdownState,
+  isActiveEmergencySession,
+  lockActiveIncident,
+  resolveIncidentSafe,
+  startSosCountdown,
+  tickCountdown,
+  updateIncidentEmergencyType,
+  updateIncidentLocation,
+} from '@/lib/sosStateMachine';
+import {
+  loadActiveIncident,
+  loadOnboardingState,
+  loadTrustedContacts,
+  saveActiveIncident,
+  saveOnboardingState,
+  saveTrustedContacts,
+} from '@/lib/storage';
+import {
+  sanitizeTypingText,
+  validateTrustedContactInput,
+  type ContactValidationResult,
+} from '@/lib/validation';
+import type {
+  EmergencyType,
+  IncidentSession,
+  LanguageCode,
+  LocationState,
+  OnboardingState,
+  TrustedContact,
+  TrustedContactInput,
+} from '@/types/emergency';
+
+export interface EmergencyDependencies {
+  readonly geolocationProvider?: GeolocationProvider;
+  readonly connectivityProvider?: ConnectivityProvider;
+  readonly notificationTransport?: NotificationTransport;
+}
+
+export interface EmergencyContextValue {
+  readonly onboarding: OnboardingState;
+  readonly contacts: readonly TrustedContact[];
+  readonly locationState: LocationState;
+  readonly isOnline: boolean;
+  readonly emergencyType: EmergencyType;
+  readonly bystanderMode: boolean;
+  readonly silentMode: boolean;
+  readonly activeIncident: IncidentSession | null;
+  readonly lastResolvedIncident: IncidentSession | null;
+  readonly duplicateSosNotice: string | null;
+  readonly setLanguage: (language: LanguageCode) => void;
+  readonly markPermissionsExplained: () => void;
+  readonly completeOnboarding: () => void;
+  readonly addTrustedContact: (
+    input: TrustedContactInput
+  ) => ContactValidationResult;
+  readonly removeTrustedContact: (id: string) => void;
+  readonly toggleContactVerified: (id: string) => void;
+  readonly refreshLocation: () => Promise<void>;
+  readonly setManualLandmark: (landmark: string) => void;
+  readonly setEmergencyType: (type: EmergencyType) => void;
+  readonly setBystanderMode: (enabled: boolean) => void;
+  readonly setSilentMode: (enabled: boolean) => void;
+  readonly triggerSos: (options?: { readonly immediate?: boolean }) => {
+    readonly accepted: boolean;
+  };
+  readonly confirmSendNow: () => void;
+  readonly cancelSosCountdown: () => void;
+  readonly retryContactNotifications: () => Promise<void>;
+  readonly markSafe: () => void;
+  readonly clearResolvedIncident: () => void;
+  readonly dismissDuplicateNotice: () => void;
+}
+
+const EmergencyContext = createContext<EmergencyContextValue | null>(null);
+
+export interface EmergencyProviderProps {
+  readonly children: ReactNode;
+  readonly dependencies?: EmergencyDependencies;
+}
+
+export function EmergencyProvider({
+  children,
+  dependencies,
+}: EmergencyProviderProps) {
+  const geolocationProvider =
+    dependencies?.geolocationProvider ?? browserGeolocationProvider;
+  const connectivityProvider =
+    dependencies?.connectivityProvider ?? browserConnectivityProvider;
+  const notificationTransport =
+    dependencies?.notificationTransport ?? defaultNotificationTransport;
+
+  const [onboarding, setOnboarding] = useState<OnboardingState>(() =>
+    loadOnboardingState()
+  );
+  const [contacts, setContacts] = useState<TrustedContact[]>(() =>
+    loadTrustedContacts()
+  );
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    connectivityProvider.isOnline()
+  );
+  const [emergencyType, setEmergencyTypeState] =
+    useState<EmergencyType>('medical');
+  const [bystanderMode, setBystanderMode] = useState(false);
+  const [silentMode, setSilentMode] = useState(false);
+  const [activeIncident, setActiveIncident] = useState<IncidentSession | null>(
+    () => loadActiveIncident()
+  );
+  const [lastResolvedIncident, setLastResolvedIncident] =
+    useState<IncidentSession | null>(null);
+  const [duplicateSosNotice, setDuplicateSosNotice] = useState<string | null>(
+    null
+  );
+
+  const [locationState, setLocationState] = useState<LocationState>({
+    permission: geolocationProvider.isSupported() ? 'prompt' : 'unsupported',
+    snapshot: null,
+    manualLandmark: '',
+    isCapturing: false,
+    errorCode: null,
+    errorMessage: null,
+  });
+
+  const activeIncidentRef = useRef(activeIncident);
+  const contactsRef = useRef(contacts);
+  const isOnlineRef = useRef(isOnline);
+
+  useEffect(() => {
+    activeIncidentRef.current = activeIncident;
+  }, [activeIncident]);
+
+  useEffect(() => {
+    contactsRef.current = contacts;
+  }, [contacts]);
+
+  useEffect(() => {
+    isOnlineRef.current = isOnline;
+  }, [isOnline]);
+
+  const dispatchDispatchedForSessionIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    saveOnboardingState(onboarding);
+  }, [onboarding]);
+
+  useEffect(() => {
+    saveTrustedContacts(contacts);
+  }, [contacts]);
+
+  useEffect(() => {
+    saveActiveIncident(activeIncident);
+  }, [activeIncident]);
+
+  // Subscribe to connectivity changes
+  useEffect(() => {
+    return connectivityProvider.subscribe((online) => {
+      setIsOnline(online);
+    });
+  }, [connectivityProvider]);
+
+  // Check initial geolocation permission without prompting user unexpectedly
+  useEffect(() => {
+    let active = true;
+    void geolocationProvider.queryPermission().then((permission) => {
+      if (!active) {
+        return;
+      }
+      setLocationState((prev) => ({
+        ...prev,
+        permission,
+      }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [geolocationProvider]);
+
+  // Periodically evaluate staleness of cached location snapshot
+  useEffect(() => {
+    if (!locationState.snapshot) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setLocationState((prev) => {
+        if (!prev.snapshot) {
+          return prev;
+        }
+        const refreshed = refreshLocationSnapshot(prev.snapshot);
+        if (
+          refreshed.isStale === prev.snapshot.isStale &&
+          refreshed.confidence === prev.snapshot.confidence
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          snapshot: refreshed,
+        };
+      });
+    }, 10_000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [locationState.snapshot]);
+
+  const refreshLocation = useCallback(async () => {
+    setLocationState((prev) => ({
+      ...prev,
+      isCapturing: true,
+      errorCode: null,
+      errorMessage: null,
+    }));
+
+    const result = await captureLocationOnce(geolocationProvider);
+
+    setLocationState((prev) => ({
+      ...prev,
+      permission: result.permission,
+      snapshot: result.snapshot ?? prev.snapshot,
+      isCapturing: false,
+      errorCode: result.errorCode,
+      errorMessage: result.errorMessage,
+    }));
+
+    const currentIncident = activeIncidentRef.current;
+    if (isActiveEmergencySession(currentIncident) && result.snapshot) {
+      setActiveIncident((prev) =>
+        prev ? updateIncidentLocation(prev, result.snapshot) : prev
+      );
+    }
+  }, [geolocationProvider]);
+
+  const dispatchForLockedIncident = useCallback(
+    async (session: IncidentSession) => {
+      const dispatchResult = await dispatchTrustedContactAlerts(
+        {
+          incidentId: session.id,
+          emergencyType: session.emergencyType,
+          bystanderMode: session.bystanderMode,
+          contacts: contactsRef.current,
+          location: session.location,
+          manualLandmark: session.manualLandmark,
+          isOnline: isOnlineRef.current,
+        },
+        notificationTransport
+      );
+
+      setActiveIncident((prev) => {
+        if (prev?.id !== session.id) {
+          return prev;
+        }
+        return applyContactDeliveryResults(
+          prev,
+          dispatchResult.deliveries,
+          isOnlineRef.current
+        );
+      });
+    },
+    [notificationTransport]
+  );
+
+  // Countdown tick effect
+  useEffect(() => {
+    if (activeIncident?.status !== 'countdown') {
+      return;
+    }
+
+    const interval = window.setInterval(() => {
+      setActiveIncident((prev) => {
+        if (prev?.status !== 'countdown') {
+          return prev;
+        }
+        return tickCountdown(prev);
+      });
+    }, 1000);
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [activeIncident?.status, activeIncident?.id]);
+
+  // Trigger contact dispatch exactly once when an incident transitions to 'active'
+  useEffect(() => {
+    if (activeIncident?.status !== 'active') {
+      return;
+    }
+    if (dispatchDispatchedForSessionIdRef.current === activeIncident.id) {
+      return;
+    }
+    dispatchDispatchedForSessionIdRef.current = activeIncident.id;
+    void dispatchForLockedIncident(activeIncident);
+  }, [activeIncident, dispatchForLockedIncident]);
+
+  const setLanguage = useCallback((language: LanguageCode) => {
+    setOnboarding((prev) => ({ ...prev, language }));
+  }, []);
+
+  const markPermissionsExplained = useCallback(() => {
+    setOnboarding((prev) => ({ ...prev, permissionsExplained: true }));
+  }, []);
+
+  const completeOnboarding = useCallback(() => {
+    setOnboarding((prev) => ({
+      ...prev,
+      completed: true,
+      permissionsExplained: true,
+    }));
+  }, []);
+
+  const addTrustedContact = useCallback(
+    (input: TrustedContactInput): ContactValidationResult => {
+      const validation = validateTrustedContactInput(input);
+      if (!validation.valid) {
+        return validation;
+      }
+
+      setContacts((prev) => [
+        ...prev,
+        {
+          id: `CNT-${String(Date.now())}-${Math.random().toString(36).slice(2, 6)}`,
+          name: validation.value.name,
+          phone: validation.value.phone,
+          relationship: validation.value.relationship,
+          priorityOrder: prev.length + 1,
+          status: 'pending',
+        },
+      ]);
+
+      return validation;
+    },
+    []
+  );
+
+  const removeTrustedContact = useCallback((id: string) => {
+    setContacts((prev) =>
+      prev
+        .filter((contact) => contact.id !== id)
+        .map((contact, index) => ({
+          ...contact,
+          priorityOrder: index + 1,
+        }))
+    );
+  }, []);
+
+  const toggleContactVerified = useCallback((id: string) => {
+    setContacts((prev) =>
+      prev.map((contact) =>
+        contact.id === id
+          ? {
+              ...contact,
+              status: contact.status === 'verified' ? 'pending' : 'verified',
+            }
+          : contact
+      )
+    );
+  }, []);
+
+  const setManualLandmark = useCallback((landmark: string) => {
+    const clean = sanitizeTypingText(landmark, 140);
+    setLocationState((prev) => ({
+      ...prev,
+      manualLandmark: clean,
+    }));
+
+    setActiveIncident((prev) =>
+      prev && isActiveEmergencySession(prev)
+        ? updateIncidentLocation(prev, prev.location, clean)
+        : prev
+    );
+  }, []);
+
+  const setEmergencyType = useCallback((type: EmergencyType) => {
+    setEmergencyTypeState(type);
+    setActiveIncident((prev) =>
+      prev ? updateIncidentEmergencyType(prev, type) : prev
+    );
+  }, []);
+
+  const triggerSos = useCallback(
+    (options?: { readonly immediate?: boolean }) => {
+      const current = activeIncidentRef.current;
+      const snapshot = locationState.snapshot
+        ? refreshLocationSnapshot(locationState.snapshot)
+        : null;
+
+      const result = startSosCountdown(current, {
+        emergencyType,
+        bystanderMode,
+        silentMode,
+        location: snapshot,
+        manualLandmark: locationState.manualLandmark,
+        contacts: contactsRef.current,
+        isOnline: isOnlineRef.current,
+        countdownSeconds: options?.immediate ? 0 : 3,
+      });
+
+      if (!result.accepted) {
+        setDuplicateSosNotice(
+          `Emergency session ${result.existingSession.id} is already active. Duplicate SOS prevented.`
+        );
+        return { accepted: false };
+      }
+
+      setDuplicateSosNotice(null);
+      setLastResolvedIncident(null);
+
+      let nextSession = result.session;
+      if (nextSession.status === 'active') {
+        nextSession = lockActiveIncident(nextSession);
+      }
+
+      setActiveIncident(nextSession);
+      void refreshLocation();
+      return { accepted: true };
+    },
+    [
+      bystanderMode,
+      emergencyType,
+      locationState.manualLandmark,
+      locationState.snapshot,
+      refreshLocation,
+      silentMode,
+    ]
+  );
+
+  const confirmSendNow = useCallback(() => {
+    setActiveIncident((prev) => {
+      if (prev?.status !== 'countdown') {
+        return prev;
+      }
+      return lockActiveIncident(prev);
+    });
+  }, []);
+
+  const cancelSosCountdown = useCallback(() => {
+    setActiveIncident((prev) => {
+      if (prev?.status !== 'countdown') {
+        return prev;
+      }
+      dispatchDispatchedForSessionIdRef.current = null;
+      return cancelCountdownState(prev);
+    });
+  }, []);
+
+  const retryContactNotifications = useCallback(async () => {
+    const current = activeIncidentRef.current;
+    if (current?.status !== 'active') {
+      return;
+    }
+    await dispatchForLockedIncident(current);
+  }, [dispatchForLockedIncident]);
+
+  const markSafe = useCallback(() => {
+    setActiveIncident((prev) => {
+      if (prev?.status !== 'active') {
+        return prev;
+      }
+      const resolved = resolveIncidentSafe(prev);
+      setLastResolvedIncident(resolved);
+      dispatchDispatchedForSessionIdRef.current = null;
+      return null;
+    });
+  }, []);
+
+  const clearResolvedIncident = useCallback(() => {
+    setLastResolvedIncident(null);
+  }, []);
+
+  const dismissDuplicateNotice = useCallback(() => {
+    setDuplicateSosNotice(null);
+  }, []);
+
+  const value = useMemo<EmergencyContextValue>(
+    () => ({
+      onboarding,
+      contacts,
+      locationState,
+      isOnline,
+      emergencyType,
+      bystanderMode,
+      silentMode,
+      activeIncident,
+      lastResolvedIncident,
+      duplicateSosNotice,
+      setLanguage,
+      markPermissionsExplained,
+      completeOnboarding,
+      addTrustedContact,
+      removeTrustedContact,
+      toggleContactVerified,
+      refreshLocation,
+      setManualLandmark,
+      setEmergencyType,
+      setBystanderMode,
+      setSilentMode,
+      triggerSos,
+      confirmSendNow,
+      cancelSosCountdown,
+      retryContactNotifications,
+      markSafe,
+      clearResolvedIncident,
+      dismissDuplicateNotice,
+    }),
+    [
+      onboarding,
+      contacts,
+      locationState,
+      isOnline,
+      emergencyType,
+      bystanderMode,
+      silentMode,
+      activeIncident,
+      lastResolvedIncident,
+      duplicateSosNotice,
+      setLanguage,
+      markPermissionsExplained,
+      completeOnboarding,
+      addTrustedContact,
+      removeTrustedContact,
+      toggleContactVerified,
+      refreshLocation,
+      setManualLandmark,
+      setEmergencyType,
+      triggerSos,
+      confirmSendNow,
+      cancelSosCountdown,
+      retryContactNotifications,
+      markSafe,
+      clearResolvedIncident,
+      dismissDuplicateNotice,
+    ]
+  );
+
+  return (
+    <EmergencyContext.Provider value={value}>
+      {children}
+    </EmergencyContext.Provider>
+  );
+}
+
+export function useEmergency(): EmergencyContextValue {
+  const context = useContext(EmergencyContext);
+  if (!context) {
+    throw new Error('useEmergency must be used within an EmergencyProvider');
+  }
+  return context;
+}

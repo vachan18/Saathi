@@ -1,80 +1,295 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import {
+  AlertTriangle,
+  CheckCircle2,
   FileHeart,
-  MapPin,
   PlayCircle,
-  Radio,
   ShieldAlert,
   Users,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useEmergency } from '@/app/EmergencyContext';
+import { LocationStatusCard } from '@/components/emergency/LocationStatusCard';
+import { NetworkFailureBanner } from '@/components/emergency/NetworkFailureBanner';
+import { SosCountdownOverlay } from '@/components/emergency/SosCountdownOverlay';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Dialog } from '@/components/ui/Dialog';
-import { SwitchField } from '@/components/ui/FormField';
+import { SelectField, SwitchField } from '@/components/ui/FormField';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { EMERGENCY_TYPE_LABELS, getLocalizedStrings } from '@/lib/i18n';
 import { APP_ROUTES } from '@/lib/routes';
+import { isValidEmergencyType } from '@/lib/validation';
+import type { EmergencyType } from '@/types/emergency';
+
+const EMERGENCY_TYPE_OPTIONS = (
+  Object.keys(EMERGENCY_TYPE_LABELS) as EmergencyType[]
+).map((key) => ({
+  value: key,
+  label: `${EMERGENCY_TYPE_LABELS[key].label} — ${EMERGENCY_TYPE_LABELS[key].description}`,
+}));
 
 export function HomeHubPage() {
   useDocumentTitle('Readiness Hub');
   const navigate = useNavigate();
-  const [silentArmed, setSilentArmed] = useState(false);
-  const [isShellDialogOpen, setIsShellDialogOpen] = useState(false);
+  const {
+    onboarding,
+    contacts,
+    locationState,
+    isOnline,
+    emergencyType,
+    bystanderMode,
+    silentMode,
+    activeIncident,
+    lastResolvedIncident,
+    duplicateSosNotice,
+    setEmergencyType,
+    setBystanderMode,
+    setSilentMode,
+    refreshLocation,
+    setManualLandmark,
+    triggerSos,
+    confirmSendNow,
+    cancelSosCountdown,
+    clearResolvedIncident,
+    dismissDuplicateNotice,
+  } = useEmergency();
+
+  const strings = getLocalizedStrings(onboarding.language);
+
+  // When an SOS locks into 'active', navigate directly to the Emergency Dashboard
+  useEffect(() => {
+    if (activeIncident?.status === 'active') {
+      void navigate(APP_ROUTES.emergency);
+    }
+  }, [activeIncident?.status, navigate]);
+
+  const handleSosTrigger = () => {
+    triggerSos({ immediate: false });
+  };
 
   return (
     <div className="space-y-6">
+      {/* Header & Operating State */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-navy">
             Readiness Hub
           </h1>
           <p className="mt-1 text-sm text-secondary-accessible">
-            Screen S-02 shell — Living Interface &amp; quick setup entry points.
+            {strings.tagline}
           </p>
         </div>
-        <Badge
-          tone="success"
-          icon={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
-        >
-          Location Ready (Shell)
-        </Badge>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge
+            tone={activeIncident ? 'emergency' : 'success'}
+            icon={
+              activeIncident ? (
+                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )
+            }
+          >
+            {activeIncident
+              ? 'Emergency Session Active'
+              : strings.normalStateBadge}
+          </Badge>
+
+          <Badge
+            tone={isOnline ? 'success' : 'warning'}
+            icon={
+              isOnline ? (
+                <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+              )
+            }
+          >
+            {isOnline ? 'Online' : 'Offline Mode'}
+          </Badge>
+        </div>
       </div>
 
+      {/* Resolved confirmation banner */}
+      {lastResolvedIncident ? (
+        <Card
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 border-success-green/40 bg-success-green-tint/60"
+        >
+          <div>
+            <p className="text-sm font-semibold text-success-green-dark">
+              Session {lastResolvedIncident.id} marked safe.
+            </p>
+            <p className="text-xs text-secondary-accessible">
+              App has returned to normal operating state.
+            </p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={clearResolvedIncident}>
+            Dismiss
+          </Button>
+        </Card>
+      ) : null}
+
+      {/* Duplicate SOS prevention notice */}
+      {duplicateSosNotice ? (
+        <Card
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 border-warning-amber/40 bg-warning-amber-tint"
+        >
+          <div className="flex items-center gap-2 text-sm font-medium text-navy">
+            <AlertTriangle
+              className="h-5 w-5 shrink-0 text-warning-amber"
+              aria-hidden="true"
+            />
+            <span>{duplicateSosNotice}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            {activeIncident?.status === 'active' ? (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  void navigate(APP_ROUTES.emergency);
+                }}
+              >
+                Open Emergency Dashboard
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={dismissDuplicateNotice}
+            >
+              Dismiss
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {/* Offline alert on Home Dashboard */}
+      {!isOnline ? (
+        <NetworkFailureBanner
+          emergencyType={emergencyType}
+          bystanderMode={bystanderMode}
+          location={locationState.snapshot}
+          manualLandmark={locationState.manualLandmark}
+          contacts={contacts}
+        />
+      ) : null}
+
+      {/* Prominent SOS Trigger Card */}
       <Card surface="dark" className="text-center">
-        <p className="text-[11px] font-semibold tracking-widest text-secondary uppercase">
-          Living Interface • Pulse UX
-        </p>
-        <div className="mx-auto my-6 flex h-36 w-36 items-center justify-center rounded-full bg-emergency-red/15">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <p className="text-[11px] font-semibold tracking-widest text-secondary uppercase">
+            Living Interface • One-Action SOS
+          </p>
+          {bystanderMode ? (
+            <Badge tone="info">Bystander Mode Active</Badge>
+          ) : null}
+        </div>
+
+        <div className="mx-auto my-6 flex h-40 w-40 items-center justify-center rounded-full bg-emergency-red/15">
           <button
             type="button"
-            onClick={() => {
-              setIsShellDialogOpen(true);
-            }}
-            aria-label="SOS trigger shell preview"
-            className="animate-saathi-pulse flex h-28 w-28 flex-col items-center justify-center rounded-full bg-emergency-red text-white shadow-sos-glow transition-transform hover:scale-105 focus-visible:outline-white"
+            onClick={handleSosTrigger}
+            aria-label={strings.sosButtonLabel}
+            className="animate-saathi-pulse flex h-32 w-32 flex-col items-center justify-center rounded-full bg-emergency-red px-2 text-white shadow-sos-glow transition-transform hover:scale-105 focus-visible:outline-white"
           >
-            <ShieldAlert className="h-8 w-8" aria-hidden="true" />
-            <span className="mt-1 text-sm font-bold tracking-wide">SOS</span>
+            <ShieldAlert className="h-9 w-9" aria-hidden="true" />
+            <span className="mt-1 text-sm font-bold tracking-wide">
+              {strings.sosButtonLabel}
+            </span>
           </button>
         </div>
+
         <p className="mx-auto max-w-md text-sm text-white/80">
-          Emergency trigger workflow will be wired in Phase 02. Tap SOS to
-          preview the accessible dialog shell.
+          Starts a 3-second cancelable countdown so you can recover from
+          accidental taps, or tap Send Now for immediate dispatch.
         </p>
+
+        <div className="mx-auto mt-5 max-w-md text-left">
+          <SelectField
+            label="Emergency Type"
+            options={EMERGENCY_TYPE_OPTIONS}
+            value={emergencyType}
+            onChange={(event) => {
+              const nextValue = event.target.value;
+              if (isValidEmergencyType(nextValue)) {
+                setEmergencyType(nextValue);
+              }
+            }}
+            className="border-navy-border bg-navy text-white"
+          />
+        </div>
       </Card>
 
-      <SwitchField
-        label="Silent Rescue Pre-Arm (Shell)"
-        description="Suppresses audible alerts and switches to a covert interface when active."
-        checked={silentArmed}
-        onCheckedChange={setSilentArmed}
+      {/* Mode Toggles */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <SwitchField
+          label={strings.bystanderLabel}
+          description="Enable when you are helping someone else in distress (e.g. road accident or collapsed person)."
+          checked={bystanderMode}
+          onCheckedChange={setBystanderMode}
+        />
+        <SwitchField
+          label="Silent Rescue Mode"
+          description="Suppresses audible alerts and uses a low-profile emergency state."
+          checked={silentMode}
+          onCheckedChange={setSilentMode}
+        />
+      </div>
+
+      {/* Location Capture Card */}
+      <LocationStatusCard
+        locationState={locationState}
+        onRefreshLocation={() => {
+          void refreshLocation();
+        }}
+        onManualLandmarkChange={setManualLandmark}
       />
 
+      {/* Trusted Contacts & Quick Shortcuts */}
       <section
-        aria-label="Quick setup shortcuts"
+        aria-label="Trusted contacts and readiness shortcuts"
         className="grid gap-4 sm:grid-cols-3"
       >
+        <Card padding="compact" className="flex flex-col justify-between gap-4">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <Users
+                className="h-5 w-5 text-success-green"
+                aria-hidden="true"
+              />
+              <Badge tone={contacts.length > 0 ? 'success' : 'warning'}>
+                {String(contacts.length)}{' '}
+                {contacts.length === 1 ? 'Contact' : 'Contacts'}
+              </Badge>
+            </div>
+            <h2 className="mt-2 text-base font-semibold text-navy">
+              Trusted Circle
+            </h2>
+            <p className="mt-1 text-sm text-secondary-accessible">
+              {contacts.length === 0
+                ? 'No trusted contacts yet. Add contacts so your circle is alerted.'
+                : `Primary: ${contacts[0]?.name ?? ''} (${contacts[0]?.phone ?? ''})`}
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            fullWidth
+            onClick={() => {
+              void navigate(APP_ROUTES.contacts);
+            }}
+          >
+            Manage Circle
+          </Button>
+        </Card>
+
         <Card padding="compact" className="flex flex-col justify-between gap-4">
           <div>
             <FileHeart
@@ -102,28 +317,6 @@ export function HomeHubPage() {
 
         <Card padding="compact" className="flex flex-col justify-between gap-4">
           <div>
-            <Users className="h-5 w-5 text-success-green" aria-hidden="true" />
-            <h2 className="mt-2 text-base font-semibold text-navy">
-              Trusted Circle
-            </h2>
-            <p className="mt-1 text-sm text-secondary-accessible">
-              Configure prioritized Inner Orbit contacts.
-            </p>
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            fullWidth
-            onClick={() => {
-              void navigate(APP_ROUTES.contacts);
-            }}
-          >
-            Manage Circle
-          </Button>
-        </Card>
-
-        <Card padding="compact" className="flex flex-col justify-between gap-4">
-          <div>
             <PlayCircle className="h-5 w-5 text-info-blue" aria-hidden="true" />
             <h2 className="mt-2 text-base font-semibold text-navy">
               Rescue Simulator
@@ -140,42 +333,21 @@ export function HomeHubPage() {
               void navigate(APP_ROUTES.simulator);
             }}
           >
-            Launch Shell
+            Launch Simulator
           </Button>
         </Card>
       </section>
 
-      <Dialog
-        isOpen={isShellDialogOpen}
-        onClose={() => {
-          setIsShellDialogOpen(false);
-        }}
-        title="SOS Workflow Reserved for Phase 02"
-        description="This accessible dialog confirms the Phase 01 UI shell is wired."
-      >
-        <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-[var(--radius-md)] bg-background p-3 text-sm text-navy">
-            <Radio
-              className="h-5 w-5 shrink-0 text-emergency-red"
-              aria-hidden="true"
-            />
-            <span>
-              Silent Rescue pre-arm state:{' '}
-              <strong>{silentArmed ? 'Enabled' : 'Disabled'}</strong>
-            </span>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setIsShellDialogOpen(false);
-              }}
-            >
-              Close
-            </Button>
-          </div>
-        </div>
-      </Dialog>
+      {/* SOS Countdown Overlay */}
+      {activeIncident?.status === 'countdown' ? (
+        <SosCountdownOverlay
+          incident={activeIncident}
+          language={onboarding.language}
+          onCancel={cancelSosCountdown}
+          onSendNow={confirmSendNow}
+          onChangeEmergencyType={setEmergencyType}
+        />
+      ) : null}
     </div>
   );
 }

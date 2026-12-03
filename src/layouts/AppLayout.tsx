@@ -1,10 +1,12 @@
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, Wifi, WifiOff } from 'lucide-react';
 import { Link, Outlet } from 'react-router-dom';
+import { useEmergency } from '@/app/EmergencyContext';
 import { AppNavigation } from '@/components/navigation/AppNavigation';
 import { Badge } from '@/components/ui/Badge';
 import { APP_ROUTES } from '@/lib/routes';
 
 export function AppLayout() {
+  const { isOnline } = useEmergency();
   return (
     <div className="flex min-h-dvh flex-col bg-background text-navy">
       <a
@@ -38,8 +40,18 @@ export function AppLayout() {
 
           <AppNavigation orientation="horizontal" />
 
-          <Badge tone="success" className="hidden sm:inline-flex">
-            Shell Ready
+          <Badge
+            tone={isOnline ? 'success' : 'warning'}
+            icon={
+              isOnline ? (
+                <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+              )
+            }
+            className="hidden sm:inline-flex"
+          >
+            {isOnline ? 'Online • Ready' : 'Offline Mode'}
           </Badge>
         </div>
       </header>
