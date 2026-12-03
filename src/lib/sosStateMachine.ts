@@ -3,6 +3,8 @@ import type {
   EmergencyType,
   IncidentSession,
   LocationSnapshot,
+  OrbitHelperParticipant,
+  OrbitParticipantStatus,
   TimelineActorRole,
   TimelineEvent,
   TimelineEventType,
@@ -353,5 +355,119 @@ export function resolveIncidentSafe(
         now
       ),
     ],
+  };
+}
+
+export function upsertHelperParticipant(
+  session: IncidentSession,
+  helper: OrbitHelperParticipant,
+  now: number = Date.now()
+): IncidentSession {
+  if (session.status === 'resolved_safe') {
+    return session;
+  }
+
+  const existingHelpers = session.helpers ?? [];
+  const existing = existingHelpers.find((item) => item.id === helper.id);
+  const nextHelpers = existing
+    ? existingHelpers.map((item) => (item.id === helper.id ? helper : item))
+    : [...existingHelpers, helper];
+
+  const nextTimeline = [...session.timeline];
+  if (existing?.status !== helper.status) {
+    if (helper.status === 'accepted' || helper.status === 'en_route') {
+      nextTimeline.push(
+        createTimelineEvent(
+          'HELPER_ACCEPTED',
+          `${helper.name} accepted assistance`,
+          'system',
+          now,
+          helper.etaSeconds !== undefined
+            ? `ETA ~${String(Math.max(1, Math.ceil(helper.etaSeconds / 60)))} min`
+            : undefined
+        )
+      );
+    } else if (helper.status === 'arrived') {
+      nextTimeline.push(
+        createTimelineEvent(
+          'HELPER_ARRIVED',
+          `${helper.name} arrived at emergency location`,
+          'system',
+          now
+        )
+      );
+    } else if (helper.status === 'completed') {
+      nextTimeline.push(
+        createTimelineEvent(
+          'ASSISTANCE_COMPLETED',
+          `${helper.name} completed assistance handoff`,
+          'system',
+          now
+        )
+      );
+    }
+  }
+
+  return {
+    ...session,
+    currentOrbit:
+      helper.orbitTier > session.currentOrbit
+        ? helper.orbitTier
+        : session.currentOrbit,
+    helpers: nextHelpers,
+    timeline: nextTimeline,
+  };
+}
+
+export function updateContactResponseStatus(
+  session: IncidentSession,
+  contactId: string,
+  status: OrbitParticipantStatus,
+  now: number = Date.now()
+): IncidentSession {
+  if (session.status === 'resolved_safe') {
+    return session;
+  }
+
+  const targetContact = session.contactDeliveries.find(
+    (record) => record.contactId === contactId
+  );
+  if (!targetContact) {
+    return session;
+  }
+
+  const prevResponses = session.contactResponses ?? {};
+  const prevStatus = prevResponses[contactId];
+
+  const nextTimeline = [...session.timeline];
+  if (prevStatus !== status) {
+    if (status === 'accepted' || status === 'en_route') {
+      nextTimeline.push(
+        createTimelineEvent(
+          'CONTACT_ACKNOWLEDGED',
+          `${targetContact.contactName} accepted & is responding`,
+          'system',
+          now
+        )
+      );
+    } else if (status === 'completed') {
+      nextTimeline.push(
+        createTimelineEvent(
+          'ASSISTANCE_COMPLETED',
+          `${targetContact.contactName} confirmed assistance completed`,
+          'system',
+          now
+        )
+      );
+    }
+  }
+
+  return {
+    ...session,
+    contactResponses: {
+      ...prevResponses,
+      [contactId]: status,
+    },
+    timeline: nextTimeline,
   };
 }

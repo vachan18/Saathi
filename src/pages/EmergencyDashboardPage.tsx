@@ -15,6 +15,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useEmergency } from '@/app/EmergencyContext';
 import { LocationStatusCard } from '@/components/emergency/LocationStatusCard';
 import { NetworkFailureBanner } from '@/components/emergency/NetworkFailureBanner';
+import { RescueOrbit } from '@/components/emergency/RescueOrbit';
 import { EmptyState } from '@/components/feedback/StateViews';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +23,7 @@ import { Card } from '@/components/ui/Card';
 import { SelectField } from '@/components/ui/FormField';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { EMERGENCY_TYPE_LABELS, getLocalizedStrings } from '@/lib/i18n';
+import { buildRescueOrbitModel } from '@/lib/rescueOrbit';
 import { APP_ROUTES } from '@/lib/routes';
 import { isValidEmergencyType } from '@/lib/validation';
 import type {
@@ -57,6 +59,7 @@ export function EmergencyDashboardPage() {
     contacts,
     locationState,
     isOnline,
+    realtimeState,
     activeIncident,
     setEmergencyType,
     refreshLocation,
@@ -145,6 +148,12 @@ export function EmergencyDashboardPage() {
     manualLandmark:
       activeIncident.manualLandmark ?? locationState.manualLandmark,
   };
+
+  const orbitModel = buildRescueOrbitModel(
+    activeIncident,
+    effectiveLocationState,
+    realtimeState
+  );
 
   return (
     <div className="min-h-dvh bg-navy px-4 py-6 text-white sm:px-6">
@@ -252,6 +261,12 @@ export function EmergencyDashboardPage() {
             </div>
           </div>
         </Card>
+
+        {/* Rescue Orbit Signature Visualization */}
+        <RescueOrbit
+          model={orbitModel}
+          silentMode={activeIncident.silentMode}
+        />
 
         {/* Location Information */}
         <LocationStatusCard

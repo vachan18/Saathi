@@ -22,6 +22,10 @@ import {
   dispatchTrustedContactAlerts,
   type NotificationTransport,
 } from '@/lib/adapters/notificationAdapter';
+import {
+  defaultRescueRealtimeAdapter,
+  type RescueRealtimeAdapter,
+} from '@/lib/adapters/rescueRealtimeAdapter';
 import { refreshLocationSnapshot } from '@/lib/location';
 import {
   applyContactDeliveryResults,
@@ -31,8 +35,10 @@ import {
   resolveIncidentSafe,
   startSosCountdown,
   tickCountdown,
+  updateContactResponseStatus,
   updateIncidentEmergencyType,
   updateIncidentLocation,
+  upsertHelperParticipant,
 } from '@/lib/sosStateMachine';
 import {
   loadActiveIncident,
@@ -53,6 +59,7 @@ import type {
   LanguageCode,
   LocationState,
   OnboardingState,
+  RealtimeConnectionState,
   TrustedContact,
   TrustedContactInput,
 } from '@/types/emergency';
@@ -61,6 +68,7 @@ export interface EmergencyDependencies {
   readonly geolocationProvider?: GeolocationProvider;
   readonly connectivityProvider?: ConnectivityProvider;
   readonly notificationTransport?: NotificationTransport;
+  readonly realtimeAdapter?: RescueRealtimeAdapter;
 }
 
 export interface EmergencyContextValue {
@@ -68,6 +76,7 @@ export interface EmergencyContextValue {
   readonly contacts: readonly TrustedContact[];
   readonly locationState: LocationState;
   readonly isOnline: boolean;
+  readonly realtimeState: RealtimeConnectionState;
   readonly emergencyType: EmergencyType;
   readonly bystanderMode: boolean;
   readonly silentMode: boolean;
@@ -115,6 +124,8 @@ export function EmergencyProvider({
     dependencies?.connectivityProvider ?? browserConnectivityProvider;
   const notificationTransport =
     dependencies?.notificationTransport ?? defaultNotificationTransport;
+  const realtimeAdapter =
+    dependencies?.realtimeAdapter ?? defaultRescueRealtimeAdapter;
 
   const [onboarding, setOnboarding] = useState<OnboardingState>(() =>
     loadOnboardingState()
@@ -124,6 +135,9 @@ export function EmergencyProvider({
   );
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     connectivityProvider.isOnline()
+  );
+  const [realtimeState, setRealtimeState] = useState<RealtimeConnectionState>(
+    () => (connectivityProvider.isOnline() ? 'connected' : 'disconnected')
   );
   const [emergencyType, setEmergencyTypeState] =
     useState<EmergencyType>('medical');
@@ -318,6 +332,32 @@ export function EmergencyProvider({
     void dispatchForLockedIncident(activeIncident);
   }, [activeIncident, dispatchForLockedIncident]);
 
+  // Subscribe to real-time Rescue Orbit participant & connection updates
+  useEffect(() => {
+    if (activeIncident?.status !== 'active') {
+      return;
+    }
+
+    const incidentId = activeIncident.id;
+    return realtimeAdapter.subscribe(incidentId, {
+      onConnectionChange: (nextState) => {
+        setRealtimeState(nextState);
+      },
+      onHelperUpdate: (helper) => {
+        setActiveIncident((prev) =>
+          prev?.id === incidentId ? upsertHelperParticipant(prev, helper) : prev
+        );
+      },
+      onContactResponse: (contactId, status) => {
+        setActiveIncident((prev) =>
+          prev?.id === incidentId
+            ? updateContactResponseStatus(prev, contactId, status)
+            : prev
+        );
+      },
+    });
+  }, [activeIncident?.id, activeIncident?.status, realtimeAdapter]);
+
   const setLanguage = useCallback((language: LanguageCode) => {
     setOnboarding((prev) => ({ ...prev, language }));
   }, []);
@@ -497,12 +537,17 @@ export function EmergencyProvider({
     setDuplicateSosNotice(null);
   }, []);
 
+  const effectiveRealtimeState: RealtimeConnectionState = isOnline
+    ? realtimeState
+    : 'disconnected';
+
   const value = useMemo<EmergencyContextValue>(
     () => ({
       onboarding,
       contacts,
       locationState,
       isOnline,
+      realtimeState: effectiveRealtimeState,
       emergencyType,
       bystanderMode,
       silentMode,
@@ -533,6 +578,7 @@ export function EmergencyProvider({
       contacts,
       locationState,
       isOnline,
+      effectiveRealtimeState,
       emergencyType,
       bystanderMode,
       silentMode,

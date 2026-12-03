@@ -69,6 +69,48 @@ export type IncidentStatus = 'idle' | 'countdown' | 'active' | 'resolved_safe';
 
 export type OrbitTier = 1 | 2 | 3;
 
+export type OrbitParticipantRole = 'trusted_contact' | 'helper';
+
+export type OrbitParticipantStatus =
+  | 'pending'
+  | 'notified'
+  | 'accepted'
+  | 'en_route'
+  | 'arrived'
+  | 'completed'
+  | 'inactive'
+  | 'failed'
+  | 'queued_offline';
+
+export type RealtimeConnectionState =
+  'connected' | 'reconnecting' | 'disconnected';
+
+export interface OrbitHelperParticipant {
+  readonly id: string;
+  readonly name: string;
+  readonly status: OrbitParticipantStatus;
+  readonly orbitTier: OrbitTier;
+  readonly distanceMeters?: number;
+  readonly etaSeconds?: number;
+  readonly detail?: string;
+  readonly updatedAt: number;
+}
+
+export interface OrbitParticipant {
+  readonly id: string;
+  readonly name: string;
+  readonly role: OrbitParticipantRole;
+  readonly status: OrbitParticipantStatus;
+  readonly isActiveResponder: boolean;
+  readonly isCompleted: boolean;
+  readonly orbitTier: OrbitTier;
+  readonly distanceMeters?: number;
+  readonly etaSeconds?: number;
+  readonly phone?: string;
+  readonly detail?: string;
+  readonly updatedAt: number;
+}
+
 export type TimelineEventType =
   | 'SOS_COUNTDOWN_STARTED'
   | 'SOS_CANCELLED'
@@ -79,6 +121,10 @@ export type TimelineEventType =
   | 'CONTACTS_DELIVERY_FAILED'
   | 'OFFLINE_QUEUED'
   | 'ORBIT_DISPATCHED'
+  | 'HELPER_ACCEPTED'
+  | 'HELPER_ARRIVED'
+  | 'CONTACT_ACKNOWLEDGED'
+  | 'ASSISTANCE_COMPLETED'
   | 'BYSTANDER_MODE_TOGGLED'
   | 'RESOLVED_SAFE';
 
@@ -106,6 +152,8 @@ export interface IncidentSession {
   readonly location: LocationSnapshot | null;
   readonly manualLandmark?: string;
   readonly contactDeliveries: readonly ContactDeliveryRecord[];
+  readonly contactResponses?: Readonly<Record<string, OrbitParticipantStatus>>;
+  readonly helpers?: readonly OrbitHelperParticipant[];
   readonly timeline: readonly TimelineEvent[];
   readonly isOfflineAtTrigger: boolean;
   readonly resolvedAt?: number;
