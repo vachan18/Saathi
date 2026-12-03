@@ -1,1 +1,95 @@
 @import 'tailwindcss';
+
+@theme {
+  /* Brand Palette (Handoff Preserved) */
+  --color-navy: #101b2d;
+  --color-navy-elevated: #18263d;
+  --color-navy-border: #24344d;
+  --color-emergency-red: #f04444;
+  --color-emergency-red-hover: #dc2626;
+  --color-emergency-red-tint: #fef2f2;
+  --color-success-green: #16a37a;
+  --color-success-green-dark: #0f7657;
+  --color-success-green-tint: #ecfdf5;
+  --color-background: #f5f7fa;
+  --color-secondary: #8b9bb0;
+  --color-secondary-accessible: #475569;
+  --color-border-light: #e2e8f0;
+  --color-warning-amber: #d97706;
+  --color-warning-amber-tint: #fffbeb;
+  --color-info-blue: #2563eb;
+  --color-info-blue-tint: #eff6ff;
+
+  /* Typography */
+  --font-sans:
+    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-mono:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+
+  /* Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+
+  /* Shadows */
+  --shadow-card:
+    0 1px 3px rgba(16, 27, 45, 0.08), 0 1px 2px rgba(16, 27, 45, 0.04);
+  --shadow-sos-glow:
+    0 0 0 8px rgba(240, 68, 68, 0.18), 0 12px 28px rgba(240, 68, 68, 0.35);
+  --shadow-safe-glow:
+    0 0 0 6px rgba(22, 163, 122, 0.16), 0 8px 20px rgba(22, 163, 122, 0.25);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-background);
+    color: var(--color-navy);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-info-blue);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes saathi-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+.animate-saathi-pulse {
+  animation: saathi-pulse 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-saathi-pulse {
+    animation: none;
+  }
+}
