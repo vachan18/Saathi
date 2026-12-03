@@ -20,7 +20,7 @@ SAATHI 30 is an emergency-response web application built around a single connect
 - **Framework:** React 19 + TypeScript (strict mode) + Vite 8
 - **Routing:** React Router v7 (`react-router-dom`)
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`)
-- **Animation:** Motion (`motion/react`) with `<MotionConfig reducedMotion="user">`
+- **Animation:** Motion (`motion/react` via `LazyMotion` + `<MotionConfig reducedMotion="user">`) and centralized CSS motion tokens (`src/styles/index.css`, `src/lib/motion.ts`)
 - **Icons:** Lucide React (`lucide-react`)
 - **Backend Client & Schema:** `@supabase/supabase-js` + PostgreSQL migrations in `supabase/migrations/`
 - **Testing:** Vitest + React Testing Library + `@testing-library/jest-dom` (`jsdom`)
@@ -36,7 +36,7 @@ SAATHI 30 is an emergency-response web application built around a single connect
 │   ├── workflows/ci.yml            # Automated lint, format, typecheck, test, build
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── copilot-instructions.md
-├── docs/
+├── docs/                           # Product, architecture, security, QA & motion system docs
 │   ├── ACCEPTANCE-CRITERIA.md
 │   ├── ARCHITECTURE.md             # Modular architecture, Supabase & adapter boundaries
 │   ├── DEFINITION-OF-DONE.md       # Release & PR quality gates
@@ -44,6 +44,11 @@ SAATHI 30 is an emergency-response web application built around a single connect
 │   ├── FRONTEND-AUDIT.md           # Frontend audit findings and polish record
 │   ├── GITHUB-WORKFLOW.md          # Branching, commits, review, and merge policy
 │   ├── KNOWN-LIMITATIONS.md        # Honest runtime & integration scope
+│   ├── MOTION-DESIGN-SYSTEM.md     # Motion tokens, presets, and emergency safety rules
+│   ├── MOTION-FINAL-INVENTORY.md
+│   ├── MOTION-FINAL-QA-REPORT.md
+│   ├── MOTION-PERFORMANCE-REPORT.md
+│   ├── MOTION-ACCESSIBILITY-REPORT.md
 │   ├── PRODUCT-REQUIREMENTS.md
 │   ├── QA-REPORT.md
 │   ├── SECURITY-AND-PRIVACY.md     # PII handling and secret hygiene
@@ -56,6 +61,7 @@ SAATHI 30 is an emergency-response web application built around a single connect
 │   ├── components/
 │   │   ├── emergency/              # RescueOrbit, SosCountdownOverlay, LocationStatusCard, VoiceGuardCard, etc.
 │   │   ├── feedback/               # ErrorBoundary, EmptyState, LoadingState
+│   │   ├── motion/                 # MotionPrimitives (PageTransition, FadeIn, SlideIn, StaggerContainer)
 │   │   ├── navigation/             # AppNavigation (desktop & mobile bottom bar)
 │   │   ├── onboarding/             # OnboardingOrbitPreview
 │   │   ├── relay/                  # RescueRelayRoom
@@ -123,7 +129,7 @@ VITE_SUPABASE_ANON_KEY=
 | `npm run format:check` | Verify formatting without modifying files          |
 | `npm run typecheck`    | Run strict TypeScript checks (`tsc -b --noEmit`)   |
 | `npm run test`         | Run Vitest in watch mode                           |
-| `npm run test:run`     | Run Vitest once (CI mode — 17 files, 58 tests)     |
+| `npm run test:run`     | Run Vitest once (CI mode — 20 files, 87 tests)     |
 | `npm run build`        | Typecheck and build production bundle into `dist/` |
 | `npm run preview`      | Preview the production build locally               |
 
@@ -134,6 +140,15 @@ See [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md) for the complete list
 - **Hosted Backend Credentials:** Live multi-device persistence and Supabase Realtime require configuring `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` and applying `supabase/migrations/`.
 - **Simulator Scope:** `RescueSimulatorEngine` synchronizes across tabs within the **same browser origin** using `BroadcastChannel` and `localStorage` (not across separate physical devices).
 - **SMS & Push Gateway:** Automated server-side SMS/push delivery requires a backend notification worker; browser mode uses simulated online delivery and the device `sms:` URI fallback offline.
+
+## Motion System & Accessibility
+
+SAATHI 30 uses a centralized, reduced-motion-safe motion system designed specifically for emergency reliability:
+
+- **Non-blocking emergency actions:** SOS trigger, countdown `Send Now` / `Cancel`, `Call 112`, and `Hold 2s: I Am Safe` execute immediately without waiting for animations.
+- **State-backed feedback only:** Animations reflect verified application, GPS, and realtime state—never fabricating delivery, location, or responder presence.
+- **Reduced motion & Silent Mode:** Honors OS `prefers-reduced-motion: reduce`, in-app `Reduced Motion` (`html.saathi-reduced-motion`), and `Silent Rescue Mode`.
+- **Docs:** [docs/MOTION-DESIGN-SYSTEM.md](docs/MOTION-DESIGN-SYSTEM.md), [docs/MOTION-FINAL-INVENTORY.md](docs/MOTION-FINAL-INVENTORY.md), [docs/MOTION-ACCESSIBILITY-REPORT.md](docs/MOTION-ACCESSIBILITY-REPORT.md), [docs/MOTION-PERFORMANCE-REPORT.md](docs/MOTION-PERFORMANCE-REPORT.md), and [docs/MOTION-FINAL-QA-REPORT.md](docs/MOTION-FINAL-QA-REPORT.md).
 
 ## Engineering Documentation
 
