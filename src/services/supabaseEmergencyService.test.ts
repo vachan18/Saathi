@@ -12,6 +12,7 @@ import {
 } from '@/services/supabaseEmergencyService';
 import schemaSql from '../../supabase/migrations/202612030001_initial_schema.sql?raw';
 import rlsSql from '../../supabase/migrations/202612030002_rls_and_atomic_rpcs.sql?raw';
+import passportSql from '../../supabase/migrations/202612030003_emergency_passports.sql?raw';
 
 function makeFakeJwt(role: string): string {
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
@@ -307,5 +308,129 @@ describe('Supabase Security, Migrations & Service Integration', () => {
     }
 
     unsubscribe();
+  });
+
+  it('6. Verifies emergency_passports migration enforces owner-only RLS and responder access/revocation RPCs', () => {
+    expect(passportSql).toContain(
+      'CREATE TABLE IF NOT EXISTS public.emergency_passports'
+    );
+    expect(passportSql).toContain(
+      'ALTER TABLE public.emergency_passports ENABLE ROW LEVEL SECURITY;'
+    );
+    expect(passportSql).toContain(
+      'REVOKE ALL ON public.emergency_passports FROM anon;'
+    );
+    expect(passportSql).toContain('USING (auth.uid() = user_id)');
+    expect(passportSql).toContain(
+      'CREATE OR REPLACE FUNCTION public.get_responder_emergency_passport'
+    );
+    expect(passportSql).toContain(
+      'CREATE OR REPLACE FUNCTION public.revoke_emergency_passport_sharing'
+    );
+    expect(passportSql).toContain('PASSPORT_ACCESSED');
+  });
+
+  it('7. Rejects unauthorized and revoked access to Emergency Passport records', async () => {
+    // 7a. Unauthenticated caller must receive UNAUTHORIZED for every passport operation
+    const unauthClient = {
+      auth: {
+        getUser: () => Promise.resolve({ data: { user: null }, error: null }),
+      },
+    } as unknown as TypedSupabaseClient;
+
+    const unauthService = createSupabaseEmergencyService(unauthClient);
+
+    const unauthRead = await unauthService.getEmergencyPassport();
+    expect(unauthRead.ok).toBe(false);
+    if (!unauthRead.ok) {
+      expect(unauthRead.code).toBe('UNAUTHORIZED');
+    }
+
+    const unauthWrite = await unauthService.upsertEmergencyPassport({
+      fullName: 'Priya Sharma',
+      bloodGroup: 'O+',
+      emergencyContactName: 'Meera Sharma',
+      emergencyContactPhone: '+91 98765 43210',
+      allergies: 'Penicillin',
+      medicalInfo: 'Asthma inhaler',
+      preferredLanguage: 'en',
+      shareDuringSos: true,
+      updatedAt: Date.now(),
+    });
+    expect(unauthWrite.ok).toBe(false);
+    if (!unauthWrite.ok) {
+      expect(unauthWrite.code).toBe('UNAUTHORIZED');
+    }
+
+    const unauthResponder =
+      await unauthService.getResponderEmergencyPassport('sess-1');
+    expect(unauthResponder.ok).toBe(false);
+    if (!unauthResponder.ok) {
+      expect(unauthResponder.code).toBe('UNAUTHORIZED');
+    }
+
+    const unauthRevoke = await unauthService.revokePassportSosSharing();
+    expect(unauthRevoke.ok).toBe(false);
+    if (!unauthRevoke.ok) {
+      expect(unauthRevoke.code).toBe('UNAUTHORIZED');
+    }
+
+    // 7b. Authenticated non-participant / revoked responder receives FORBIDDEN
+    const forbiddenClient = {
+      auth: {
+        getUser: () =>
+          Promise.resolve({
+            data: { user: { id: 'intruder-user-9' } },
+            error: null,
+          }),
+      },
+      rpc: (fn: string) => {
+        if (fn === 'get_responder_emergency_passport') {
+          return Promise.resolve({
+            data: null,
+            error: {
+              code: '42501',
+              message:
+                'FORBIDDEN: Victim has revoked SOS medical passport sharing',
+            },
+          });
+        }
+        return Promise.resolve({ data: null, error: null });
+      },
+      from: (table: string) => {
+        if (table === 'emergency_passports') {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: () =>
+                  Promise.resolve({
+                    data: null,
+                    error: {
+                      code: '42501',
+                      message: 'new row violates row-level security policy',
+                    },
+                  }),
+              }),
+            }),
+          };
+        }
+        return {};
+      },
+    } as unknown as TypedSupabaseClient;
+
+    const forbiddenService = createSupabaseEmergencyService(forbiddenClient);
+
+    const crossUserRead = await forbiddenService.getEmergencyPassport();
+    expect(crossUserRead.ok).toBe(false);
+    if (!crossUserRead.ok) {
+      expect(crossUserRead.code).toBe('FORBIDDEN');
+    }
+
+    const revokedResponderRead =
+      await forbiddenService.getResponderEmergencyPassport('sess-1');
+    expect(revokedResponderRead.ok).toBe(false);
+    if (!revokedResponderRead.ok) {
+      expect(revokedResponderRead.code).toBe('FORBIDDEN');
+    }
   });
 });

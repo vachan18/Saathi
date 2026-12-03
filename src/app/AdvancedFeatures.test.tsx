@@ -142,14 +142,21 @@ describe('SAATHI 30 Advanced Features', () => {
     expect(speak).toHaveBeenCalledWith('SOS active', 'kn-IN');
   });
 
-  it('4. Passport privacy controls lock and authorize sensitive medical data', async () => {
+  it('4. Passport privacy controls lock, authorize, revoke, and never persist medical data in localStorage', async () => {
     const user = userEvent.setup();
+    window.localStorage.setItem(
+      'saathi30.v1.passport',
+      JSON.stringify({ fullName: 'Stale Plaintext Leak' })
+    );
 
     render(
       <MemoryRouter initialEntries={['/passport']}>
         <AppRoutes />
       </MemoryRouter>
     );
+
+    // Legacy plaintext passport entry must be purged on mount
+    expect(window.localStorage.getItem('saathi30.v1.passport')).toBeNull();
 
     await user.type(screen.getByLabelText(/full name/i), 'Priya Sharma');
     await user.type(
@@ -161,6 +168,8 @@ describe('SAATHI 30 Advanced Features', () => {
     );
 
     expect(screen.getByText(/penicillin/i)).toBeInTheDocument();
+    // SEC-01: Saving passport must never write plaintext medical data to localStorage
+    expect(window.localStorage.getItem('saathi30.v1.passport')).toBeNull();
 
     // Lock passport -> medical details hidden
     await user.click(screen.getByRole('button', { name: /lock passport/i }));
@@ -172,6 +181,15 @@ describe('SAATHI 30 Advanced Features', () => {
     // Re-authorize -> medical details visible again
     await user.click(screen.getByRole('button', { name: /authorize view/i }));
     expect(screen.getByText(/penicillin/i)).toBeInTheDocument();
+
+    // Revoke & Delete Passport -> clears medical record
+    await user.click(
+      screen.getByRole('button', { name: /revoke & delete passport/i })
+    );
+    expect(
+      screen.getByText(/no emergency passport saved/i)
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem('saathi30.v1.passport')).toBeNull();
   });
 
   it('5. Accessibility controls toggle root classes & Silent Rescue + Emergency History work end-to-end', async () => {

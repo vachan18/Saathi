@@ -51,16 +51,15 @@ import {
   upsertHelperParticipant,
 } from '@/lib/sosStateMachine';
 import {
+  clearLegacyEmergencyPassport,
   loadAccessibilityPreferences,
   loadActiveIncident,
   loadEmergencyHistory,
-  loadEmergencyPassport,
   loadOnboardingState,
   loadTrustedContacts,
   saveAccessibilityPreferences,
   saveActiveIncident,
   saveEmergencyHistory,
-  saveEmergencyPassport,
   saveOnboardingState,
   saveTrustedContacts,
 } from '@/lib/storage';
@@ -108,6 +107,7 @@ export interface EmergencyContextValue {
   readonly duplicateSosNotice: string | null;
   readonly passport: EmergencyPassport | null;
   readonly passportAuthorized: boolean;
+  readonly passportPersistenceMode: 'authenticated_server' | 'session_only';
   readonly accessibility: AccessibilityPreferences;
   readonly history: readonly EmergencyHistoryRecord[];
   readonly voiceProvider: VoiceProvider;
@@ -133,7 +133,19 @@ export interface EmergencyContextValue {
   readonly markSafe: () => void;
   readonly clearResolvedIncident: () => void;
   readonly dismissDuplicateNotice: () => void;
-  readonly savePassport: (passport: EmergencyPassport) => void;
+  readonly savePassport: (passport: EmergencyPassport) => Promise<{
+    readonly ok: boolean;
+    readonly persistedToServer: boolean;
+    readonly error?: string;
+  }>;
+  readonly revokePassportSharing: () => Promise<{
+    readonly ok: boolean;
+    readonly error?: string;
+  }>;
+  readonly deletePassport: () => Promise<{
+    readonly ok: boolean;
+    readonly error?: string;
+  }>;
   readonly setPassportAuthorized: (authorized: boolean) => void;
   readonly setAccessibility: (prefs: AccessibilityPreferences) => void;
   readonly appendSilentRescueNote: (note: string) => void;
@@ -179,10 +191,9 @@ export function EmergencyProvider({
   const [onboarding, setOnboarding] = useState<OnboardingState>(() =>
     loadOnboardingState()
   );
-  const [passport, setPassport] = useState<EmergencyPassport | null>(() =>
-    loadEmergencyPassport()
-  );
+  const [passport, setPassport] = useState<EmergencyPassport | null>(null);
   const [passportAuthorized, setPassportAuthorized] = useState(false);
+  const [passportAuthenticated, setPassportAuthenticated] = useState(false);
   const [accessibility, setAccessibilityState] =
     useState<AccessibilityPreferences>(() => loadAccessibilityPreferences());
   const [history, setHistory] = useState<EmergencyHistoryRecord[]>(() =>
@@ -250,8 +261,34 @@ export function EmergencyProvider({
   }, [activeIncident]);
 
   useEffect(() => {
-    saveEmergencyPassport(passport);
-  }, [passport]);
+    clearLegacyEmergencyPassport();
+  }, []);
+
+  useEffect(() => {
+    if (!supabaseService) {
+      return;
+    }
+
+    const state = { cancelled: false };
+    void (async () => {
+      const res = await supabaseService.getEmergencyPassport();
+      if (state.cancelled) {
+        return;
+      }
+      if (res.ok) {
+        setPassportAuthenticated(true);
+        if (res.data) {
+          setPassport(res.data);
+        }
+      } else {
+        setPassportAuthenticated(false);
+      }
+    })();
+
+    return () => {
+      state.cancelled = true;
+    };
+  }, [supabaseService]);
 
   useEffect(() => {
     saveAccessibilityPreferences(accessibility);
@@ -692,17 +729,81 @@ export function EmergencyProvider({
   }, []);
 
   const savePassport = useCallback(
-    (nextPassport: EmergencyPassport) => {
-      setPassport(nextPassport);
-      if (supabaseService && isOnlineRef.current) {
-        void supabaseService.upsertUserProfile({
-          displayName: nextPassport.fullName,
-          preferredLanguage: nextPassport.preferredLanguage,
-        });
+    async (
+      nextPassport: EmergencyPassport
+    ): Promise<{
+      readonly ok: boolean;
+      readonly persistedToServer: boolean;
+      readonly error?: string;
+    }> => {
+      clearLegacyEmergencyPassport();
+
+      if (supabaseService) {
+        const res = await supabaseService.upsertEmergencyPassport(nextPassport);
+        if (!res.ok) {
+          return {
+            ok: false,
+            persistedToServer: false,
+            error: res.message,
+          };
+        }
+        setPassportAuthenticated(true);
+        setPassport(res.data);
+        if (isOnlineRef.current) {
+          void supabaseService.upsertUserProfile({
+            displayName: res.data.fullName,
+            preferredLanguage: res.data.preferredLanguage,
+          });
+        }
+        return { ok: true, persistedToServer: true };
       }
+
+      // Local/demo mode without Supabase: keep strictly in-memory for the active session only.
+      setPassport(nextPassport);
+      return { ok: true, persistedToServer: false };
     },
     [supabaseService]
   );
+
+  const revokePassportSharing = useCallback(async (): Promise<{
+    readonly ok: boolean;
+    readonly error?: string;
+  }> => {
+    if (supabaseService) {
+      const res = await supabaseService.revokePassportSosSharing();
+      if (!res.ok) {
+        return { ok: false, error: res.message };
+      }
+    }
+
+    setPassport((prev) =>
+      prev
+        ? {
+            ...prev,
+            shareDuringSos: false,
+            updatedAt: Date.now(),
+          }
+        : null
+    );
+    return { ok: true };
+  }, [supabaseService]);
+
+  const deletePassport = useCallback(async (): Promise<{
+    readonly ok: boolean;
+    readonly error?: string;
+  }> => {
+    clearLegacyEmergencyPassport();
+    if (supabaseService) {
+      const res = await supabaseService.deleteEmergencyPassport();
+      if (!res.ok) {
+        return { ok: false, error: res.message };
+      }
+    }
+
+    setPassport(null);
+    setPassportAuthorized(false);
+    return { ok: true };
+  }, [supabaseService]);
 
   const setAccessibility = useCallback((prefs: AccessibilityPreferences) => {
     setAccessibilityState(prefs);
@@ -750,6 +851,11 @@ export function EmergencyProvider({
     ? 'supabase'
     : 'local';
 
+  const passportPersistenceMode: 'authenticated_server' | 'session_only' =
+    supabaseService && passportAuthenticated
+      ? 'authenticated_server'
+      : 'session_only';
+
   const value = useMemo<EmergencyContextValue>(
     () => ({
       onboarding,
@@ -766,6 +872,7 @@ export function EmergencyProvider({
       duplicateSosNotice,
       passport,
       passportAuthorized,
+      passportPersistenceMode,
       accessibility,
       history,
       voiceProvider,
@@ -788,6 +895,8 @@ export function EmergencyProvider({
       clearResolvedIncident,
       dismissDuplicateNotice,
       savePassport,
+      revokePassportSharing,
+      deletePassport,
       setPassportAuthorized,
       setAccessibility,
       appendSilentRescueNote,
@@ -807,6 +916,7 @@ export function EmergencyProvider({
       duplicateSosNotice,
       passport,
       passportAuthorized,
+      passportPersistenceMode,
       accessibility,
       history,
       voiceProvider,
@@ -827,6 +937,8 @@ export function EmergencyProvider({
       clearResolvedIncident,
       dismissDuplicateNotice,
       savePassport,
+      revokePassportSharing,
+      deletePassport,
       setAccessibility,
       appendSilentRescueNote,
     ]

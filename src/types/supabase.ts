@@ -369,6 +369,48 @@ export interface Database {
         };
         Relationships: [];
       };
+      emergency_passports: {
+        Row: {
+          user_id: string;
+          full_name: string;
+          blood_group: string;
+          emergency_contact_name: string;
+          emergency_contact_phone: string;
+          allergies: string;
+          medical_info: string;
+          preferred_language: 'en' | 'hi' | 'kn' | 'ta' | 'bn' | 'mr';
+          share_during_sos: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          full_name: string;
+          blood_group?: string;
+          emergency_contact_name?: string;
+          emergency_contact_phone?: string;
+          allergies?: string;
+          medical_info?: string;
+          preferred_language?: 'en' | 'hi' | 'kn' | 'ta' | 'bn' | 'mr';
+          share_during_sos?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          full_name?: string;
+          blood_group?: string;
+          emergency_contact_name?: string;
+          emergency_contact_phone?: string;
+          allergies?: string;
+          medical_info?: string;
+          preferred_language?: 'en' | 'hi' | 'kn' | 'ta' | 'bn' | 'mr';
+          share_during_sos?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -386,6 +428,25 @@ export interface Database {
           p_note?: string | null;
         };
         Returns: Database['public']['Tables']['rescue_tasks']['Row'];
+      };
+      get_responder_emergency_passport: {
+        Args: {
+          p_session_id: string;
+        };
+        Returns: {
+          full_name: string;
+          blood_group: string;
+          emergency_contact_name: string;
+          emergency_contact_phone: string;
+          allergies: string;
+          medical_info: string;
+          preferred_language: 'en' | 'hi' | 'kn' | 'ta' | 'bn' | 'mr';
+          updated_at: string;
+        }[];
+      };
+      revoke_emergency_passport_sharing: {
+        Args: Record<string, never>;
+        Returns: boolean;
       };
     };
     Enums: Record<string, never>;
