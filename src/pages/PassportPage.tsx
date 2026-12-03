@@ -1,15 +1,27 @@
 import { useState, type SyntheticEvent } from 'react';
-import { FileHeart, Lock, ShieldCheck, Unlock } from 'lucide-react';
+import {
+  CheckCircle2,
+  Droplets,
+  FileHeart,
+  HeartPulse,
+  Lock,
+  Phone,
+  ShieldAlert,
+  ShieldCheck,
+  Unlock,
+  UserCheck,
+} from 'lucide-react';
 import { useEmergency } from '@/app/EmergencyContext';
 import { EmptyState } from '@/components/feedback/StateViews';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { SelectField, SwitchField, TextField } from '@/components/ui/FormField';
+import { ToastBanner } from '@/components/ui/Toast';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n';
 import { sanitizePlainText } from '@/lib/validation';
 import type { LanguageCode } from '@/types/emergency';
+import { cn } from '@/utils/cn';
 
 const BLOOD_GROUP_OPTIONS = [
   { value: '', label: 'Select blood group' },
@@ -32,6 +44,7 @@ export function PassportPage() {
   useDocumentTitle('Digital Emergency Passport');
   const {
     onboarding,
+    contacts,
     passport,
     passportAuthorized,
     savePassport,
@@ -55,46 +68,94 @@ export function PassportPage() {
     passport?.shareDuringSos ?? true
   );
   const [nameError, setNameError] = useState<string | undefined>(undefined);
+  const [saveError, setSaveError] = useState<string | undefined>(undefined);
+  const [isSaving, setIsSaving] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Check if entered/saved emergency contact matches a verified Trusted Circle contact
+  const activeContactPhone = (
+    passport?.emergencyContactPhone ?? emergencyContactPhone
+  ).trim();
+  const matchedTrustedContact = activeContactPhone
+    ? contacts.find((c) => c.phone.trim() === activeContactPhone)
+    : undefined;
+
+  // Derive medical profile completion strictly from real fields
+  const completionChecks = [
+    Boolean((passport?.fullName ?? fullName).trim()),
+    Boolean((passport?.bloodGroup ?? bloodGroup).trim()),
+    Boolean(
+      (passport?.emergencyContactName ?? emergencyContactName).trim() &&
+      (passport?.emergencyContactPhone ?? emergencyContactPhone).trim()
+    ),
+    Boolean((passport?.allergies ?? allergies).trim()),
+    Boolean((passport?.medicalInfo ?? medicalInfo).trim()),
+  ];
+  const completedFieldsCount = completionChecks.filter(Boolean).length;
+  const completionPercent = Math.round((completedFieldsCount / 5) * 100);
 
   const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setSaveError(undefined);
     const cleanName = sanitizePlainText(fullName, 60);
     if (!cleanName) {
       setNameError('Full name is required for responder identification.');
       return;
     }
+
     setNameError(undefined);
-    savePassport({
-      fullName: cleanName,
-      bloodGroup,
-      emergencyContactName: sanitizePlainText(emergencyContactName, 60),
-      emergencyContactPhone: sanitizePlainText(emergencyContactPhone, 20),
-      allergies: sanitizePlainText(allergies, 140),
-      medicalInfo: sanitizePlainText(medicalInfo, 240),
-      preferredLanguage,
-      shareDuringSos,
-      updatedAt: Date.now(),
-    });
-    setPassportAuthorized(true);
+    setIsSaving(true);
+    try {
+      savePassport({
+        fullName: cleanName,
+        bloodGroup,
+        emergencyContactName: sanitizePlainText(emergencyContactName, 60),
+        emergencyContactPhone: sanitizePlainText(emergencyContactPhone, 20),
+        allergies: sanitizePlainText(allergies, 140),
+        medicalInfo: sanitizePlainText(medicalInfo, 240),
+        preferredLanguage,
+        shareDuringSos,
+        updatedAt: Date.now(),
+      });
+      setPassportAuthorized(true);
+      setToastMessage('Digital Emergency Passport saved.');
+    } catch {
+      setSaveError(
+        'Could not save your Emergency Passport. Please check your entries and try again.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-8">
+      {/* 1. HEADER */}
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border-light pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-navy">
+          <h1 className="text-3xl font-bold tracking-[-0.025em] text-navy">
             Digital Emergency Passport
           </h1>
-          <p className="mt-1 text-sm text-secondary-accessible">
-            Optional emergency medical &amp; identity profile protected by
-            authorization controls.
+          <p className="mt-1.5 max-w-2xl text-sm text-secondary-accessible">
+            Your essential medical identity and responder sharing preferences,
+            protected by explicit authorization controls.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Badge tone={passportAuthorized ? 'success' : 'warning'}>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Badge
+            tone={passportAuthorized ? 'success' : 'warning'}
+            icon={
+              passportAuthorized ? (
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              )
+            }
+          >
             {passportAuthorized ? 'Authorized View' : 'Privacy Locked'}
           </Badge>
+
           {passport ? (
             <Button
               variant="secondary"
@@ -114,169 +175,366 @@ export function PassportPage() {
             </Button>
           ) : null}
         </div>
-      </div>
+      </header>
 
-      {!passport ? (
-        <EmptyState
-          title="No Emergency Passport Saved"
-          description="Voluntarily add your blood group, allergies, emergency contact, and medical notes below."
-          icon={<FileHeart className="h-6 w-6" aria-hidden="true" />}
-        />
-      ) : !passportAuthorized ? (
-        <Card
-          role="region"
-          aria-label="Protected Passport Notice"
-          className="border-warning-amber/40 bg-warning-amber-tint/70"
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+        {/* 2. IDENTITY PREVIEW (Left 5 columns on desktop) */}
+        <aside
+          aria-label="Digital Medical Identity Card"
+          className="space-y-4 lg:col-span-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Lock
-                className="mt-0.5 h-5 w-5 shrink-0 text-warning-amber"
-                aria-hidden="true"
-              />
-              <div>
-                <h2 className="text-sm font-semibold text-navy">
-                  Sensitive Medical Details Protected
+          {!passport ? (
+            <EmptyState
+              title="No Emergency Passport Saved"
+              description="Voluntarily add your blood group, allergies, emergency contact, and medical notes."
+              icon={<FileHeart className="h-6 w-6" aria-hidden="true" />}
+            />
+          ) : !passportAuthorized ? (
+            <section
+              role="region"
+              aria-label="Protected Passport Notice"
+              className="rounded-[20px] border border-warning-amber/40 bg-warning-amber-tint/70 p-6 shadow-card"
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-amber/15 text-warning-amber">
+                  <Lock className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="space-y-1">
+                  <h2 className="text-base font-semibold text-navy">
+                    Sensitive Medical Details Protected
+                  </h2>
+                  <p className="text-sm text-secondary-accessible">
+                    Medical details for <strong>{passport.fullName}</strong> are
+                    locked. Authorize access to view or update this passport.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <Button
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  onClick={() => {
+                    setPassportAuthorized(true);
+                  }}
+                  leftIcon={
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  }
+                >
+                  Authorize View
+                </Button>
+              </div>
+            </section>
+          ) : (
+            <section
+              aria-label="Active Medical Identity Card"
+              className="overflow-hidden rounded-[20px] border border-navy-border bg-navy text-white shadow-[var(--shadow-elevated)]"
+            >
+              {/* Card Top Strip */}
+              <div className="flex items-center justify-between gap-3 border-b border-navy-border px-6 py-4">
+                <div className="flex items-center gap-2">
+                  <HeartPulse
+                    className="h-4 w-4 text-emergency-red"
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs font-semibold tracking-tight text-white/90">
+                    Medical Identity
+                  </span>
+                </div>
+                <Badge tone={passport.shareDuringSos ? 'success' : 'neutral'}>
+                  {passport.shareDuringSos
+                    ? 'SOS Sharing Enabled'
+                    : 'Private Only'}
+                </Badge>
+              </div>
+
+              {/* Identity Body */}
+              <div className="space-y-5 p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-medium text-secondary">
+                      Emergency Passport active for {passport.fullName}
+                      {passport.bloodGroup ? ` (${passport.bloodGroup})` : ''}.
+                    </p>
+                    <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
+                      {passport.fullName}
+                    </h2>
+                  </div>
+
+                  {passport.bloodGroup ? (
+                    <span className="inline-flex items-center gap-1 rounded-[12px] border border-emergency-red/40 bg-emergency-red/15 px-3 py-1.5 text-sm font-bold text-white">
+                      <Droplets
+                        className="h-4 w-4 text-emergency-red"
+                        aria-hidden="true"
+                      />
+                      {passport.bloodGroup}
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* Medical Details Grid */}
+                <dl className="grid gap-3 rounded-[14px] border border-navy-border bg-navy-elevated/70 p-4 text-xs">
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-secondary">Allergies</dt>
+                    <dd className="text-right font-medium text-white">
+                      {passport.allergies || 'None reported'}
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3 border-t border-navy-border pt-2.5">
+                    <dt className="text-secondary">Medical notes</dt>
+                    <dd className="text-right font-medium text-white">
+                      {passport.medicalInfo || 'None reported'}
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3 border-t border-navy-border pt-2.5">
+                    <dt className="text-secondary">Emergency contact</dt>
+                    <dd className="text-right font-medium text-white">
+                      {passport.emergencyContactName
+                        ? `${passport.emergencyContactName} (${passport.emergencyContactPhone || 'No number'})`
+                        : 'Not set'}
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3 border-t border-navy-border pt-2.5">
+                    <dt className="text-secondary">Sharing during SOS</dt>
+                    <dd className="text-right font-medium text-white">
+                      {passport.shareDuringSos
+                        ? 'Enabled for accepted responders'
+                        : 'Disabled (Private)'}
+                    </dd>
+                  </div>
+                </dl>
+
+                {/* Medical Profile Completion */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-secondary">
+                      Profile completeness
+                    </span>
+                    <span className="font-mono tabular-nums text-white">
+                      {String(completedFieldsCount)}/5 (
+                      {String(completionPercent)}
+                      %)
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-navy-elevated">
+                    <div
+                      style={{ width: `${String(completionPercent)}%` }}
+                      className={cn(
+                        'h-full rounded-full transition-all duration-300',
+                        completionPercent === 100
+                          ? 'bg-success-green'
+                          : 'bg-white'
+                      )}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+        </aside>
+
+        {/* 3–7. STRUCTURED EDITOR & PRIVACY CONTROLS (Right 7 columns on desktop) */}
+        <div className="lg:col-span-7">
+          {!passport || passportAuthorized ? (
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className="divide-y divide-border-light rounded-[20px] border border-border-light bg-white shadow-card"
+            >
+              {/* 3. Personal Information */}
+              <section aria-label="Personal information" className="p-6">
+                <h2 className="text-base font-semibold text-navy">
+                  Personal information
                 </h2>
                 <p className="mt-0.5 text-xs text-secondary-accessible">
-                  Authorize access to view or edit medical information for{' '}
-                  <strong>{passport.fullName}</strong>.
+                  Used to identify you clearly to responders.
                 </p>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <TextField
+                    label="Full Name"
+                    placeholder="e.g. Priya Sharma"
+                    value={fullName}
+                    onChange={(event) => {
+                      setFullName(event.target.value);
+                    }}
+                    error={nameError}
+                    required
+                  />
+                  <SelectField
+                    label="Blood Group"
+                    options={BLOOD_GROUP_OPTIONS}
+                    value={bloodGroup}
+                    onChange={(event) => {
+                      setBloodGroup(event.target.value);
+                    }}
+                  />
+                </div>
+
+                <div className="mt-4">
+                  <SelectField
+                    label="Preferred Language"
+                    options={LANGUAGE_OPTIONS}
+                    value={preferredLanguage}
+                    onChange={(event) => {
+                      setPreferredLanguage(event.target.value as LanguageCode);
+                    }}
+                  />
+                </div>
+              </section>
+
+              {/* 4. Medical Information */}
+              <section aria-label="Medical information" className="p-6">
+                <h2 className="text-base font-semibold text-navy">
+                  Medical information
+                </h2>
+                <p className="mt-0.5 text-xs text-secondary-accessible">
+                  Optional health context that helps first responders act
+                  safely.
+                </p>
+
+                <div className="mt-4 space-y-4">
+                  <TextField
+                    label="Voluntarily Provided Allergies"
+                    placeholder="e.g. Penicillin, Peanuts"
+                    value={allergies}
+                    onChange={(event) => {
+                      setAllergies(event.target.value);
+                    }}
+                  />
+                  <TextField
+                    label="Relevant Medical Information"
+                    placeholder="e.g. Asthma inhaler in front pocket"
+                    value={medicalInfo}
+                    onChange={(event) => {
+                      setMedicalInfo(event.target.value);
+                    }}
+                  />
+                </div>
+              </section>
+
+              {/* 5. Emergency Contact */}
+              <section aria-label="Emergency contact" className="p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold text-navy">
+                      Emergency contact
+                    </h2>
+                    <p className="mt-0.5 text-xs text-secondary-accessible">
+                      Primary person responders can call if you are unable to
+                      speak.
+                    </p>
+                  </div>
+
+                  {matchedTrustedContact ? (
+                    <Badge
+                      tone={
+                        matchedTrustedContact.status === 'verified'
+                          ? 'success'
+                          : 'neutral'
+                      }
+                      icon={
+                        <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      }
+                    >
+                      {matchedTrustedContact.status === 'verified'
+                        ? 'Verified in Trusted Circle'
+                        : 'Pending Circle Verification'}
+                    </Badge>
+                  ) : null}
+                </div>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <TextField
+                    label="Emergency Contact Name"
+                    placeholder="e.g. Meera Sharma"
+                    value={emergencyContactName}
+                    onChange={(event) => {
+                      setEmergencyContactName(event.target.value);
+                    }}
+                  />
+                  <TextField
+                    label="Emergency Contact Phone"
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    value={emergencyContactPhone}
+                    onChange={(event) => {
+                      setEmergencyContactPhone(event.target.value);
+                    }}
+                  />
+                </div>
+              </section>
+
+              {/* 6. Privacy & Access Control */}
+              <section aria-label="Privacy and access control" className="p-6">
+                <h2 className="text-base font-semibold text-navy">
+                  Privacy and access control
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-secondary-accessible">
+                  Your passport is locked behind explicit view authorization on
+                  this device. When sharing is enabled, only your name, blood
+                  group, allergies, medical notes, and emergency contact are
+                  shared — and only with accepted responders during an active
+                  SOS.
+                </p>
+
+                <div className="mt-4">
+                  <SwitchField
+                    label="Share Passport with Accepted Responders During SOS"
+                    description="When disabled, medical details remain private even during an active emergency."
+                    checked={shareDuringSos}
+                    onCheckedChange={setShareDuringSos}
+                  />
+                </div>
+              </section>
+
+              {/* 7. Save Experience */}
+              <div className="space-y-3 bg-background/50 p-6">
+                {saveError ? (
+                  <p
+                    role="alert"
+                    className="flex items-center gap-2 text-xs font-medium text-emergency-red-hover"
+                  >
+                    <ShieldAlert
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{saveError}</span>
+                  </p>
+                ) : null}
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs text-secondary-accessible">
+                    <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Saved locally and synced when authorized.</span>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="md"
+                    isLoading={isSaving}
+                    leftIcon={
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    }
+                  >
+                    Save Emergency Passport
+                  </Button>
+                </div>
               </div>
-            </div>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setPassportAuthorized(true);
-              }}
-              leftIcon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />}
-            >
-              Authorize View
-            </Button>
-          </div>
-        </Card>
-      ) : (
-        <Card className="space-y-2 border-success-green/30 bg-success-green-tint/40">
-          <p className="text-sm font-semibold text-success-green-dark">
-            Emergency Passport active for {passport.fullName}
-            {passport.bloodGroup ? ` (${passport.bloodGroup})` : ''}.
-          </p>
-          <div className="grid gap-2 text-xs text-navy sm:grid-cols-2">
-            <p>
-              Allergies:{' '}
-              <strong>{passport.allergies || 'None reported'}</strong>
-            </p>
-            <p>
-              Medical Info:{' '}
-              <strong>{passport.medicalInfo || 'None reported'}</strong>
-            </p>
-            <p>
-              Emergency Contact:{' '}
-              <strong>
-                {passport.emergencyContactName
-                  ? `${passport.emergencyContactName} (${passport.emergencyContactPhone})`
-                  : 'Not set'}
-              </strong>
-            </p>
-            <p>
-              Sharing during SOS:{' '}
-              <strong>
-                {passport.shareDuringSos
-                  ? 'Enabled for accepted responders'
-                  : 'Disabled (Private)'}
-              </strong>
-            </p>
-          </div>
-        </Card>
-      )}
+            </form>
+          ) : null}
+        </div>
+      </div>
 
-      {!passport || passportAuthorized ? (
-        <Card>
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label="Full Name"
-                placeholder="e.g. Priya Sharma"
-                value={fullName}
-                onChange={(event) => {
-                  setFullName(event.target.value);
-                }}
-                error={nameError}
-                required
-              />
-              <SelectField
-                label="Blood Group"
-                options={BLOOD_GROUP_OPTIONS}
-                value={bloodGroup}
-                onChange={(event) => {
-                  setBloodGroup(event.target.value);
-                }}
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label="Emergency Contact Name"
-                placeholder="e.g. Meera Sharma"
-                value={emergencyContactName}
-                onChange={(event) => {
-                  setEmergencyContactName(event.target.value);
-                }}
-              />
-              <TextField
-                label="Emergency Contact Phone"
-                type="tel"
-                placeholder="+91 98765 43210"
-                value={emergencyContactPhone}
-                onChange={(event) => {
-                  setEmergencyContactPhone(event.target.value);
-                }}
-              />
-            </div>
-
-            <TextField
-              label="Voluntarily Provided Allergies"
-              placeholder="e.g. Penicillin, Peanuts"
-              value={allergies}
-              onChange={(event) => {
-                setAllergies(event.target.value);
-              }}
-            />
-
-            <TextField
-              label="Relevant Medical Information"
-              placeholder="e.g. Asthma inhaler in front pocket"
-              value={medicalInfo}
-              onChange={(event) => {
-                setMedicalInfo(event.target.value);
-              }}
-            />
-
-            <SelectField
-              label="Preferred Language"
-              options={LANGUAGE_OPTIONS}
-              value={preferredLanguage}
-              onChange={(event) => {
-                setPreferredLanguage(event.target.value as LanguageCode);
-              }}
-            />
-
-            <SwitchField
-              label="Share Passport with Accepted Responders During SOS"
-              description="When disabled, medical details remain private even during an active emergency."
-              checked={shareDuringSos}
-              onCheckedChange={setShareDuringSos}
-            />
-
-            <div className="flex justify-end pt-2">
-              <Button type="submit" variant="primary">
-                Save Emergency Passport
-              </Button>
-            </div>
-          </form>
-        </Card>
-      ) : null}
+      <ToastBanner
+        message={toastMessage}
+        tone="success"
+        onDismiss={() => {
+          setToastMessage(null);
+        }}
+      />
     </div>
   );
 }
