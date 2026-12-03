@@ -96,6 +96,7 @@ export function SimulatorPage() {
     <FocusedShellLayout
       title="Rescue Simulator"
       badgeText="SIMULATION • NO REAL ALERTS"
+      maxWidth="5xl"
     >
       <div className="space-y-6">
         {/* Persistent Simulation Disclaimer Banner */}
@@ -202,8 +203,8 @@ export function SimulatorPage() {
               aria-label="Victim View"
               className="space-y-4 border-emergency-red/30 text-white"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-navy-border pb-3">
-                <div>
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-navy-border pb-3">
+                <div className="min-w-0">
                   <p className="text-[11px] font-semibold tracking-wider text-emergency-red uppercase">
                     Role 1 • Victim View
                   </p>
@@ -212,6 +213,7 @@ export function SimulatorPage() {
                   </h2>
                 </div>
                 <Badge
+                  className="shrink-0"
                   tone={
                     incident?.status === 'active'
                       ? 'emergency'
@@ -309,8 +311,8 @@ export function SimulatorPage() {
               aria-label="Family View"
               className="space-y-4 border-info-blue/30 text-white"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-navy-border pb-3">
-                <div>
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-navy-border pb-3">
+                <div className="min-w-0">
                   <p className="text-[11px] font-semibold tracking-wider text-info-blue uppercase">
                     Role 2 • Family View
                   </p>
@@ -319,6 +321,7 @@ export function SimulatorPage() {
                   </h2>
                 </div>
                 <Badge
+                  className="shrink-0"
                   tone={
                     simState.familyAcknowledged
                       ? 'success'
@@ -399,8 +402,8 @@ export function SimulatorPage() {
               aria-label="Helper View"
               className="space-y-4 border-success-green/30 text-white"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-navy-border pb-3">
-                <div>
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-navy-border pb-3">
+                <div className="min-w-0">
                   <p className="text-[11px] font-semibold tracking-wider text-success-green uppercase">
                     Role 3 • Helper View
                   </p>
@@ -408,7 +411,10 @@ export function SimulatorPage() {
                     {SYNTHETIC_HELPER.name}
                   </h2>
                 </div>
-                <Badge tone={simState.task?.assignedTo ? 'success' : 'neutral'}>
+                <Badge
+                  className="shrink-0"
+                  tone={simState.task?.assignedTo ? 'success' : 'neutral'}
+                >
                   {simState.task?.status ?? 'Standby'}
                 </Badge>
               </div>

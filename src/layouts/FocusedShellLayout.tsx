@@ -8,6 +8,7 @@ export interface FocusedShellLayoutProps {
   readonly badgeText?: string;
   readonly backTo?: string;
   readonly backLabel?: string;
+  readonly maxWidth?: '2xl' | '5xl';
   readonly children: ReactNode;
 }
 
@@ -19,12 +20,17 @@ export function FocusedShellLayout({
   badgeText,
   backTo = APP_ROUTES.hub,
   backLabel = 'Exit to Readiness Hub',
+  maxWidth = '2xl',
   children,
 }: FocusedShellLayoutProps) {
+  const widthClass = maxWidth === '5xl' ? 'max-w-5xl' : 'max-w-2xl';
+
   return (
     <div className="flex min-h-dvh flex-col bg-navy text-white">
       <header className="border-b border-navy-border px-4 py-3 sm:px-6">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+        <div
+          className={`mx-auto flex ${widthClass} items-center justify-between gap-3`}
+        >
           <Link
             to={backTo}
             className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-secondary hover:bg-navy-elevated hover:text-white"
@@ -53,7 +59,9 @@ export function FocusedShellLayout({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-8 sm:px-6">
+      <main
+        className={`mx-auto flex w-full ${widthClass} flex-1 flex-col justify-center px-4 py-8 sm:px-6`}
+      >
         {children}
       </main>
     </div>
