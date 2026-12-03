@@ -74,4 +74,46 @@ describe('RescueRelayRoom UI', () => {
       );
     });
   });
+
+  it('supports task assignment, cancellation, and room resynchronization', async () => {
+    const user = userEvent.setup();
+    const service = createRescueRelayService();
+
+    render(
+      <RescueRelayRoom incidentId="INC-UI-2" contacts={[]} service={service} />
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /rescue relay room/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/add participant/i), 'Asha');
+    await user.click(screen.getByRole('button', { name: /^register$/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/asha • helper/i)).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/task title/i), 'Meet at Gate 1');
+    await user.click(screen.getByRole('button', { name: /offer task/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Meet at Gate 1')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^assign$/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Assigned to: Asha')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^cancel$/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /resync room/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/version \d+/i)).toBeInTheDocument();
+    });
+  });
 });

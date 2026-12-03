@@ -13,6 +13,11 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { m } from 'motion/react';
+import {
+  AnimatedPresence,
+  FadeIn,
+  SlideIn,
+} from '@/components/motion/MotionPrimitives';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { formatRelativeTimestamp } from '@/lib/location';
@@ -160,12 +165,23 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
           </Badge>
 
           {model.realtimeState === 'connected' ? (
-            <Badge tone="success">Realtime Live</Badge>
+            <Badge
+              tone="success"
+              className="transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]"
+            >
+              Realtime Live
+            </Badge>
           ) : model.realtimeState === 'reconnecting' ? (
-            <Badge tone="warning">Reconnecting…</Badge>
+            <Badge
+              tone="warning"
+              className="transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]"
+            >
+              Reconnecting…
+            </Badge>
           ) : (
             <Badge
               tone="warning"
+              className="transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]"
               icon={<WifiOff className="h-3.5 w-3.5" aria-hidden="true" />}
             >
               Realtime Disconnected
@@ -180,17 +196,21 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
       </p>
 
       {/* Realtime Disconnect Notice */}
-      {model.realtimeState === 'disconnected' ? (
-        <div
-          role="status"
-          className="mt-3 flex items-center gap-2 rounded-[var(--radius-md)] border border-warning-amber/40 bg-warning-amber/10 px-3 py-2 text-xs text-amber-200"
-        >
-          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            Realtime connection lost. Displaying last known orbit state.
-          </span>
-        </div>
-      ) : null}
+      <AnimatedPresence>
+        {model.realtimeState === 'disconnected' ? (
+          <SlideIn>
+            <div
+              role="status"
+              className="mt-3 flex items-center gap-2 rounded-[var(--radius-md)] border border-warning-amber/40 bg-warning-amber/10 px-3 py-2 text-xs text-amber-200"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Realtime connection lost. Displaying last known orbit state.
+              </span>
+            </div>
+          </SlideIn>
+        ) : null}
+      </AnimatedPresence>
 
       {/* Main Responsive Layout: Orbit Canvas + Interactive Detail Panel */}
       <div className="mt-5 grid items-center gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -307,6 +327,9 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                   x2={node.x}
                   y2={node.y}
                   stroke={meta.strokeColor}
+                  strokeOpacity={
+                    node.participant.isActiveResponder ? 0.95 : 0.72
+                  }
                   strokeWidth={
                     node.participant.isActiveResponder ? '2.5' : '1.5'
                   }
@@ -347,7 +370,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
             aria-label={`Central Emergency Node: ${model.center.label}`}
             style={{ left: '50%', top: '50%' }}
             className={cn(
-              'absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-emergency-red text-white shadow-sos-glow transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:scale-105 focus-visible:outline-white',
+              'absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-emergency-red text-white shadow-sos-glow transition-transform duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:scale-105 active:scale-95 focus-visible:outline-white',
               selectedId === 'center'
                 ? 'border-white ring-2 ring-white/40'
                 : 'border-emergency-red-hover'
@@ -364,55 +387,58 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
           </button>
 
           {/* Interactive Participant Nodes */}
-          {model.nodes.map((node) => {
-            const { participant } = node;
-            const meta = STATUS_DISPLAY[participant.status];
-            const isSelected = selectedId === participant.id;
+          <AnimatedPresence>
+            {model.nodes.map((node) => {
+              const { participant } = node;
+              const meta = STATUS_DISPLAY[participant.status];
+              const isSelected = selectedId === participant.id;
 
-            return (
-              <m.button
-                key={participant.id}
-                type="button"
-                variants={orbitNodeVariants}
-                initial="hidden"
-                animate="visible"
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={() => {
-                  setSelectedId(participant.id);
-                }}
-                aria-pressed={isSelected}
-                aria-label={`${participant.name}, ${participant.role === 'trusted_contact' ? 'Trusted Contact' : 'Nearby Helper'}, ${meta.label}`}
-                style={{
-                  left: `${String(node.xPercent)}%`,
-                  top: `${String(node.yPercent)}%`,
-                }}
-                className={cn(
-                  'absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)] focus-visible:outline-white',
-                  meta.nodeClasses,
-                  isSelected &&
-                    'ring-2 ring-white ring-offset-2 ring-offset-navy'
-                )}
-              >
-                <span>{getInitials(participant.name)}</span>
-                {participant.isCompleted ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full bg-success-green text-white"
-                  >
-                    <Check className="h-3 w-3" />
-                  </span>
-                ) : participant.isActiveResponder ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full bg-success-green text-white"
-                  >
-                    <UserCheck className="h-2.5 w-2.5" />
-                  </span>
-                ) : null}
-              </m.button>
-            );
-          })}
+              return (
+                <m.button
+                  key={participant.id}
+                  type="button"
+                  variants={orbitNodeVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => {
+                    setSelectedId(participant.id);
+                  }}
+                  aria-pressed={isSelected}
+                  aria-label={`${participant.name}, ${participant.role === 'trusted_contact' ? 'Trusted Contact' : 'Nearby Helper'}, ${meta.label}`}
+                  style={{
+                    left: `${String(node.xPercent)}%`,
+                    top: `${String(node.yPercent)}%`,
+                  }}
+                  className={cn(
+                    'absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-xs font-bold transition-[left,top,background-color,border-color,box-shadow] duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)] focus-visible:outline-white',
+                    meta.nodeClasses,
+                    isSelected &&
+                      'ring-2 ring-white ring-offset-2 ring-offset-navy'
+                  )}
+                >
+                  <span>{getInitials(participant.name)}</span>
+                  {participant.isCompleted ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full bg-success-green text-white"
+                    >
+                      <Check className="h-3 w-3" />
+                    </span>
+                  ) : participant.isActiveResponder ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full bg-success-green text-white"
+                    >
+                      <UserCheck className="h-2.5 w-2.5" />
+                    </span>
+                  ) : null}
+                </m.button>
+              );
+            })}
+          </AnimatedPresence>
         </div>
 
         {/* Interactive Details & Legend Panel */}
@@ -445,7 +471,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
             className="rounded-[var(--radius-md)] border border-navy-border bg-navy p-4"
           >
             {selectedParticipant ? (
-              <div className="space-y-2.5">
+              <FadeIn key={selectedParticipant.id} className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium text-secondary">
@@ -508,9 +534,9 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                     {selectedParticipant.detail}
                   </p>
                 ) : null}
-              </div>
+              </FadeIn>
             ) : (
-              <div className="space-y-2">
+              <FadeIn key="center" className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <LocateFixed
@@ -549,7 +575,7 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                     Landmark: {model.center.manualLandmark}
                   </p>
                 ) : null}
-              </div>
+              </FadeIn>
             )}
           </div>
 

@@ -12,6 +12,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import {
+  AnimatedPresence,
+  SlideIn,
+} from '@/components/motion/MotionPrimitives';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { SelectField, TextField } from '@/components/ui/FormField';
@@ -87,6 +91,7 @@ export function RescueRelayRoom({
   const [room, setRoom] = useState<RelayRoom | null>(null);
   const [activeActorId, setActiveActorId] = useState<string>('victim-self');
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [isResyncing, setIsResyncing] = useState(false);
 
   // New participant form state
   const [participantName, setParticipantName] = useState('');
@@ -197,16 +202,21 @@ export function RescueRelayRoom({
       return;
     }
     setErrorBanner(null);
-    const res = await service.reconnectRoom(
-      room.id,
-      activeActorId,
-      room.version
-    );
-    if (!res.ok) {
-      setErrorBanner(res.message);
-      return;
+    setIsResyncing(true);
+    try {
+      const res = await service.reconnectRoom(
+        room.id,
+        activeActorId,
+        room.version
+      );
+      if (!res.ok) {
+        setErrorBanner(res.message);
+        return;
+      }
+      setRoom(res.data.room);
+    } finally {
+      setIsResyncing(false);
     }
-    setRoom(res.data.room);
   }, [activeActorId, room, service]);
 
   if (!room) {
@@ -265,25 +275,30 @@ export function RescueRelayRoom({
           <Button
             variant="secondary"
             size="sm"
+            isLoading={isResyncing}
             onClick={() => {
               void handleReconnect();
             }}
             leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
           >
-            Resync Room
+            {isResyncing ? 'Resyncing…' : 'Resync Room'}
           </Button>
         </div>
       </div>
 
-      {errorBanner ? (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-[var(--radius-md)] border border-emergency-red/50 bg-emergency-red/15 px-3.5 py-2.5 text-sm text-red-100"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errorBanner}</span>
-        </div>
-      ) : null}
+      <AnimatedPresence>
+        {errorBanner ? (
+          <SlideIn>
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-[var(--radius-md)] border border-emergency-red/50 bg-emergency-red/15 px-3.5 py-2.5 text-sm text-red-100"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{errorBanner}</span>
+            </div>
+          </SlideIn>
+        ) : null}
+      </AnimatedPresence>
 
       {/* Participants & Registration */}
       <section aria-label="Coordination participants" className="space-y-3">
@@ -296,11 +311,12 @@ export function RescueRelayRoom({
           </h3>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div aria-live="polite" className="flex flex-wrap gap-2">
           {room.participants.map((participant) => (
             <Badge
               key={participant.id}
               tone={participant.role === 'victim' ? 'emergency' : 'info'}
+              className="animate-saathi-fade-up"
             >
               {participant.displayName} • {participant.role.replace('_', ' ')}
             </Badge>
@@ -405,7 +421,7 @@ export function RescueRelayRoom({
             assistance.
           </p>
         ) : (
-          <ul className="space-y-3">
+          <ul aria-live="polite" className="space-y-3">
             {room.tasks.map((task) => {
               const meta = TASK_STATUS_META[task.status];
               const assignee = room.participants.find(
@@ -425,7 +441,12 @@ export function RescueRelayRoom({
                         <span className="font-semibold text-white">
                           {task.title}
                         </span>
-                        <Badge tone={meta.tone}>{meta.label}</Badge>
+                        <Badge
+                          tone={meta.tone}
+                          className="transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]"
+                        >
+                          {meta.label}
+                        </Badge>
                         <Badge tone="neutral">{task.priority}</Badge>
                       </div>
                       <p className="mt-1 text-xs text-secondary">
@@ -575,11 +596,14 @@ export function RescueRelayRoom({
           <Clock className="h-4 w-4 text-info-blue" aria-hidden="true" />
           <span>Relay Timeline</span>
         </h3>
-        <ol className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+        <ol
+          aria-live="polite"
+          className="max-h-56 space-y-1.5 overflow-y-auto pr-1"
+        >
           {room.timeline.map((evt) => (
             <li
               key={evt.id}
-              className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-navy-border bg-navy px-3 py-2 text-xs"
+              className="animate-saathi-fade-up flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-navy-border bg-navy px-3 py-2 text-xs"
             >
               <span className="text-white/90">{evt.summary}</span>
               <span className="shrink-0 font-mono text-secondary">
