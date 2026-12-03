@@ -417,7 +417,7 @@ export function RescueRelayRoom({
               return (
                 <li
                   key={task.id}
-                  className="space-y-3 rounded-[var(--radius-md)] border border-navy-border bg-navy p-4"
+                  className="animate-saathi-fade-up space-y-3 rounded-[var(--radius-md)] border border-navy-border bg-navy p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>

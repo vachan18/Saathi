@@ -18,7 +18,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-[var(--radius-lg)] transition-colors duration-150',
+        'rounded-[var(--radius-lg)] transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]',
         surface === 'light'
           ? 'border border-border-light bg-white text-navy shadow-card'
           : 'border border-navy-border bg-navy-elevated text-white shadow-card',

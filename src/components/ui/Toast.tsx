@@ -1,5 +1,6 @@
 import { CheckCircle2, Info, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
+import { toastVariants } from '@/lib/motion';
 import { cn } from '@/utils/cn';
 
 export interface ToastBannerProps {
@@ -21,11 +22,11 @@ export function ToastBanner({
     >
       <AnimatePresence>
         {message ? (
-          <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: 0.18 }}
+          <m.div
+            variants={toastVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
             className={cn(
               'pointer-events-auto flex max-w-md items-center gap-3 rounded-[var(--radius-lg)] border px-4 py-3 text-sm font-medium shadow-lg',
               tone === 'success'
@@ -57,7 +58,7 @@ export function ToastBanner({
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : null}
-          </motion.div>
+          </m.div>
         ) : null}
       </AnimatePresence>
     </div>

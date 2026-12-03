@@ -39,7 +39,7 @@ export function AppNavigation({ orientation }: AppNavigationProps) {
                   to={item.path}
                   className={({ isActive }) =>
                     cn(
-                      'flex min-h-14 flex-col items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium transition-colors',
+                      'flex min-h-14 flex-col items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]',
                       isActive
                         ? 'text-navy font-semibold'
                         : 'text-secondary-accessible hover:text-navy'
@@ -80,7 +80,7 @@ export function AppNavigation({ orientation }: AppNavigationProps) {
             to={item.path}
             className={({ isActive }) =>
               cn(
-                'inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3.5 py-2 text-sm font-medium transition-colors',
+                'inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3.5 py-2 text-sm font-medium transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]',
                 isActive
                   ? 'bg-navy text-white'
                   : 'text-secondary-accessible hover:bg-background hover:text-navy'

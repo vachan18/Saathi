@@ -493,8 +493,10 @@ export function EmergencyDashboardPage() {
               >
                 <span
                   aria-hidden="true"
-                  style={{ width: `${String(holdProgress)}%` }}
-                  className="absolute inset-y-0 left-0 bg-white/25 transition-all duration-75"
+                  style={{
+                    transform: `scaleX(${String(holdProgress / 100)})`,
+                  }}
+                  className="absolute inset-0 origin-left bg-white/25 transition-transform duration-[var(--motion-duration-instant)] ease-[var(--motion-ease-standard)]"
                 />
                 <CheckCircle2 className="relative h-5 w-5" aria-hidden="true" />
                 <span className="relative">

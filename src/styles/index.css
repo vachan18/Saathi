@@ -43,6 +43,16 @@
     0 0 0 8px rgba(240, 68, 68, 0.16), 0 14px 30px rgba(240, 68, 68, 0.34);
   --shadow-safe-glow:
     0 0 0 6px rgba(22, 163, 122, 0.16), 0 8px 20px rgba(22, 163, 122, 0.25);
+
+  /* Motion Tokens */
+  --motion-duration-instant: 50ms;
+  --motion-duration-fast: 120ms;
+  --motion-duration-normal: 200ms;
+  --motion-duration-moderate: 300ms;
+  --motion-duration-pulse: 2400ms;
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --motion-ease-accelerate: cubic-bezier(0.3, 0, 1, 0.3);
 }
 
 @layer base {
@@ -78,7 +88,8 @@
 }
 
 .animate-saathi-pulse {
-  animation: saathi-pulse 3s ease-in-out infinite;
+  animation: saathi-pulse var(--motion-duration-pulse)
+    var(--motion-ease-standard) infinite;
 }
 
 @keyframes saathi-orbit-ring {
@@ -95,10 +106,50 @@
 
 .animate-saathi-orbit-ring {
   transform-origin: center;
-  animation: saathi-orbit-ring 2.4s ease-in-out infinite;
+  animation: saathi-orbit-ring var(--motion-duration-pulse)
+    var(--motion-ease-standard) infinite;
+}
+
+@keyframes saathi-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-saathi-dialog {
+  animation: saathi-dialog-in var(--motion-duration-normal)
+    var(--motion-ease-decelerate) both;
+}
+
+@keyframes saathi-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-saathi-fade-up {
+  animation: saathi-fade-up var(--motion-duration-normal)
+    var(--motion-ease-decelerate) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-instant: 0.01ms;
+    --motion-duration-fast: 0.01ms;
+    --motion-duration-normal: 0.01ms;
+    --motion-duration-moderate: 0.01ms;
+  }
+
   *,
   *::before,
   *::after {
@@ -109,7 +160,9 @@
   }
 
   .animate-saathi-pulse,
-  .animate-saathi-orbit-ring {
+  .animate-saathi-orbit-ring,
+  .animate-saathi-dialog,
+  .animate-saathi-fade-up {
     animation: none;
   }
 }
@@ -128,6 +181,13 @@ html.saathi-high-contrast *:focus-visible {
   outline-offset: 2px;
 }
 
+html.saathi-reduced-motion {
+  --motion-duration-instant: 0.01ms;
+  --motion-duration-fast: 0.01ms;
+  --motion-duration-normal: 0.01ms;
+  --motion-duration-moderate: 0.01ms;
+}
+
 html.saathi-reduced-motion *,
 html.saathi-reduced-motion *::before,
 html.saathi-reduced-motion *::after {
@@ -138,6 +198,8 @@ html.saathi-reduced-motion *::after {
 }
 
 html.saathi-reduced-motion .animate-saathi-pulse,
-html.saathi-reduced-motion .animate-saathi-orbit-ring {
+html.saathi-reduced-motion .animate-saathi-orbit-ring,
+html.saathi-reduced-motion .animate-saathi-dialog,
+html.saathi-reduced-motion .animate-saathi-fade-up {
   animation: none;
 }
