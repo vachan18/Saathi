@@ -7,7 +7,9 @@ import {
   validateTrustedContactInput,
 } from '@/lib/validation';
 import type {
+  EmergencyPassport,
   EmergencyType,
+  LanguageCode,
   LocationConfidenceTier,
   RealtimeConnectionState,
   TrustedContactInput,
@@ -25,6 +27,19 @@ export type DbRescueTaskRow =
   Database['public']['Tables']['rescue_tasks']['Row'];
 export type DbEmergencyEventRow =
   Database['public']['Tables']['emergency_events']['Row'];
+export type DbEmergencyPassportRow =
+  Database['public']['Tables']['emergency_passports']['Row'];
+
+export interface ResponderPassportSnapshot {
+  readonly fullName: string;
+  readonly bloodGroup: string;
+  readonly emergencyContactName: string;
+  readonly emergencyContactPhone: string;
+  readonly allergies: string;
+  readonly medicalInfo: string;
+  readonly preferredLanguage: LanguageCode;
+  readonly updatedAt: number;
+}
 
 export type SupabaseServiceErrorCode =
   | 'UNAUTHORIZED'
@@ -173,6 +188,190 @@ export function createSupabaseEmergencyService(
         return { ok: false, ...mapSupabaseError(error) };
       }
       return { ok: true, data };
+    },
+
+    getAuthenticatedUserId: async (): Promise<ServiceResult<string>> => {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) {
+        return auth;
+      }
+      return { ok: true, data: auth.data.userId };
+    },
+
+    getEmergencyPassport: async (): Promise<
+      ServiceResult<EmergencyPassport | null>
+    > => {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) {
+        return auth;
+      }
+
+      const { data, error } = await auth.data.db
+        .from('emergency_passports')
+        .select('*')
+        .eq('user_id', auth.data.userId)
+        .maybeSingle();
+
+      if (error) {
+        return { ok: false, ...mapSupabaseError(error) };
+      }
+
+      if (!data) {
+        return { ok: true, data: null };
+      }
+
+      return {
+        ok: true,
+        data: {
+          fullName: data.full_name,
+          bloodGroup: data.blood_group,
+          emergencyContactName: data.emergency_contact_name,
+          emergencyContactPhone: data.emergency_contact_phone,
+          allergies: data.allergies,
+          medicalInfo: data.medical_info,
+          preferredLanguage: data.preferred_language,
+          shareDuringSos: data.share_during_sos,
+          updatedAt: Date.parse(data.updated_at) || Date.now(),
+        },
+      };
+    },
+
+    upsertEmergencyPassport: async (
+      passport: EmergencyPassport
+    ): Promise<ServiceResult<EmergencyPassport>> => {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) {
+        return auth;
+      }
+
+      const cleanName = sanitizePlainText(passport.fullName, 60);
+      if (!cleanName) {
+        return {
+          ok: false,
+          code: 'VALIDATION_ERROR',
+          message: 'Full name is required for responder identification.',
+        };
+      }
+
+      const { data, error } = await auth.data.db
+        .from('emergency_passports')
+        .upsert(
+          {
+            user_id: auth.data.userId,
+            full_name: cleanName,
+            blood_group: sanitizePlainText(passport.bloodGroup, 10),
+            emergency_contact_name: sanitizePlainText(
+              passport.emergencyContactName,
+              60
+            ),
+            emergency_contact_phone: sanitizePlainText(
+              passport.emergencyContactPhone,
+              20
+            ),
+            allergies: sanitizePlainText(passport.allergies, 140),
+            medical_info: sanitizePlainText(passport.medicalInfo, 240),
+            preferred_language: passport.preferredLanguage,
+            share_during_sos: passport.shareDuringSos,
+          },
+          { onConflict: 'user_id' }
+        )
+        .select()
+        .single();
+
+      if (error) {
+        return { ok: false, ...mapSupabaseError(error) };
+      }
+
+      return {
+        ok: true,
+        data: {
+          fullName: data.full_name,
+          bloodGroup: data.blood_group,
+          emergencyContactName: data.emergency_contact_name,
+          emergencyContactPhone: data.emergency_contact_phone,
+          allergies: data.allergies,
+          medicalInfo: data.medical_info,
+          preferredLanguage: data.preferred_language,
+          shareDuringSos: data.share_during_sos,
+          updatedAt: Date.parse(data.updated_at) || Date.now(),
+        },
+      };
+    },
+
+    revokePassportSosSharing: async (): Promise<ServiceResult<boolean>> => {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) {
+        return auth;
+      }
+
+      const { data, error } = await auth.data.db.rpc(
+        'revoke_emergency_passport_sharing'
+      );
+
+      if (error) {
+        return { ok: false, ...mapSupabaseError(error) };
+      }
+
+      return { ok: true, data };
+    },
+
+    deleteEmergencyPassport: async (): Promise<ServiceResult<null>> => {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) {
+        return auth;
+      }
+
+      const { error } = await auth.data.db
+        .from('emergency_passports')
+        .delete()
+        .eq('user_id', auth.data.userId);
+
+      if (error) {
+        return { ok: false, ...mapSupabaseError(error) };
+      }
+
+      return { ok: true, data: null };
+    },
+
+    getResponderEmergencyPassport: async (
+      sessionId: string
+    ): Promise<ServiceResult<ResponderPassportSnapshot>> => {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) {
+        return auth;
+      }
+
+      const { data, error } = await auth.data.db.rpc(
+        'get_responder_emergency_passport',
+        { p_session_id: sessionId }
+      );
+
+      if (error) {
+        return { ok: false, ...mapSupabaseError(error) };
+      }
+
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) {
+        return {
+          ok: false,
+          code: 'NOT_FOUND',
+          message: 'No emergency passport found for this session.',
+        };
+      }
+
+      return {
+        ok: true,
+        data: {
+          fullName: row.full_name,
+          bloodGroup: row.blood_group,
+          emergencyContactName: row.emergency_contact_name,
+          emergencyContactPhone: row.emergency_contact_phone,
+          allergies: row.allergies,
+          medicalInfo: row.medical_info,
+          preferredLanguage: row.preferred_language,
+          updatedAt: Date.parse(row.updated_at) || Date.now(),
+        },
+      };
     },
 
     listTrustedContacts: async (): Promise<

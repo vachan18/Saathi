@@ -48,6 +48,9 @@ describe('EmergencyContext Supabase Runtime Integration', () => {
       subscribeToSessionRealtime: subscribeMock,
       addTrustedContact: vi.fn(() => Promise.resolve({ ok: true, data: {} })),
       upsertUserProfile: vi.fn(() => Promise.resolve({ ok: true, data: {} })),
+      getEmergencyPassport: vi.fn(() =>
+        Promise.resolve({ ok: true, data: null })
+      ),
     } as unknown as SupabaseEmergencyService;
 
     render(

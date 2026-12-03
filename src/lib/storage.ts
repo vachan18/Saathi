@@ -1,17 +1,17 @@
 import type {
   AccessibilityPreferences,
   EmergencyHistoryRecord,
-  EmergencyPassport,
   IncidentSession,
   OnboardingState,
   TrustedContact,
 } from '@/types/emergency';
 
+const LEGACY_PASSPORT_STORAGE_KEY = 'saathi30.v1.passport';
+
 const STORAGE_KEYS = {
   onboarding: 'saathi30.v1.onboarding',
   contacts: 'saathi30.v1.contacts',
   incident: 'saathi30.v1.active_incident',
-  passport: 'saathi30.v1.passport',
   accessibility: 'saathi30.v1.accessibility',
   history: 'saathi30.v1.history',
 } as const;
@@ -128,34 +128,24 @@ export function saveActiveIncident(incident: IncidentSession | null): void {
   safeWriteJson(STORAGE_KEYS.incident, incident);
 }
 
-export function loadEmergencyPassport(): EmergencyPassport | null {
-  const parsed = safeReadJson(
-    STORAGE_KEYS.passport
-  ) as Partial<EmergencyPassport> | null;
-  if (
-    !parsed ||
-    typeof parsed !== 'object' ||
-    typeof parsed.fullName !== 'string'
-  ) {
-    return null;
-  }
-  return parsed as EmergencyPassport;
-}
-
-export function saveEmergencyPassport(
-  passport: EmergencyPassport | null
-): void {
-  if (!passport) {
-    if (typeof window !== 'undefined' && 'localStorage' in window) {
-      try {
-        window.localStorage.removeItem(STORAGE_KEYS.passport);
-      } catch {
-        // Ignore storage errors
-      }
-    }
+/**
+ * SEC-01: Sensitive medical passport data must never be persisted in plaintext
+ * browser localStorage. Purge any legacy key from shared devices.
+ */
+export function clearLegacyEmergencyPassport(): void {
+  if (typeof window === 'undefined') {
     return;
   }
-  safeWriteJson(STORAGE_KEYS.passport, passport);
+  try {
+    if ('localStorage' in window) {
+      window.localStorage.removeItem(LEGACY_PASSPORT_STORAGE_KEY);
+    }
+    if ('sessionStorage' in window) {
+      window.sessionStorage.removeItem(LEGACY_PASSPORT_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in restricted browsing contexts.
+  }
 }
 
 const DEFAULT_ACCESSIBILITY: AccessibilityPreferences = {
