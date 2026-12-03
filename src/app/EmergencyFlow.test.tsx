@@ -89,6 +89,7 @@ function renderAppAt(
 describe('SAATHI 30 Core Emergency E2E Flows', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   it('1. Successful SOS: onboarding -> home -> trigger SOS -> active dashboard -> resolve safe', async () => {
