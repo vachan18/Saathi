@@ -168,7 +168,10 @@ export function EmergencyDashboardPage() {
               tone="emergency"
               icon={<ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
             >
-              ACTIVE EMERGENCY • ORBIT {String(activeIncident.currentOrbit)}
+              Active Emergency
+            </Badge>
+            <Badge tone="navy" className="border border-navy-border">
+              Orbit {String(activeIncident.currentOrbit)}
             </Badge>
             {activeIncident.bystanderMode ? (
               <Badge tone="info">Bystander Mode</Badge>

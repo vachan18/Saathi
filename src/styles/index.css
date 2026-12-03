@@ -36,9 +36,11 @@
 
   /* Shadows */
   --shadow-card:
-    0 1px 3px rgba(16, 27, 45, 0.08), 0 1px 2px rgba(16, 27, 45, 0.04);
+    0 1px 2px rgba(16, 27, 45, 0.05), 0 1px 3px rgba(16, 27, 45, 0.04);
+  --shadow-elevated:
+    0 12px 32px -8px rgba(16, 27, 45, 0.12), 0 2px 6px rgba(16, 27, 45, 0.06);
   --shadow-sos-glow:
-    0 0 0 8px rgba(240, 68, 68, 0.18), 0 12px 28px rgba(240, 68, 68, 0.35);
+    0 0 0 8px rgba(240, 68, 68, 0.16), 0 14px 30px rgba(240, 68, 68, 0.34);
   --shadow-safe-glow:
     0 0 0 6px rgba(22, 163, 122, 0.16), 0 8px 20px rgba(22, 163, 122, 0.25);
 }

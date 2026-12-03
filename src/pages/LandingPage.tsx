@@ -76,56 +76,217 @@ export function LandingPage() {
   };
 
   return (
-    <div className="space-y-8 py-4 sm:py-8">
-      <section className="rounded-[var(--radius-xl)] bg-navy px-6 py-10 text-white shadow-card sm:px-10 sm:py-12">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            tone="emergency"
-            className="border-none bg-emergency-red/20 text-white"
-          >
-            PS-1 • Emergency Help in 30 Seconds
-          </Badge>
-          {onboarding.completed ? (
-            <Badge
-              tone="success"
-              icon={<CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
-            >
-              Setup Complete
-            </Badge>
-          ) : null}
-        </div>
+    <div className="space-y-10 py-2 sm:py-6">
+      <section className="relative overflow-hidden rounded-[var(--radius-xl)] bg-navy px-6 py-8 text-white shadow-[var(--shadow-elevated)] sm:px-10 sm:py-12">
+        {/* Subtle radial command glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-emergency-red/12 blur-3xl"
+        />
 
-        <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-          SAATHI 30
-        </h1>
-        <p className="mt-2 max-w-xl text-base text-secondary sm:text-lg">
-          {strings.tagline}
-        </p>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/80">
-          Set up your preferred language, review how permissions protect your
-          privacy, and add at least one Trusted Contact so your Inner Orbit can
-          be alerted immediately in an emergency.
-        </p>
+        <div className="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-2 rounded-full border border-navy-border bg-navy-elevated px-3 py-1 text-xs font-medium text-white/90">
+                <span
+                  className="h-2 w-2 rounded-full bg-emergency-red"
+                  aria-hidden="true"
+                />
+                30-second emergency coordination
+              </span>
+              {onboarding.completed ? (
+                <Badge
+                  tone="success"
+                  icon={
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  }
+                >
+                  Setup Complete
+                </Badge>
+              ) : null}
+            </div>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Button
-            variant="emergency"
-            size="lg"
-            onClick={handleFinishOnboarding}
-            leftIcon={<ArrowRight className="h-5 w-5" aria-hidden="true" />}
+            <h1 className="mt-5 text-4xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
+              SAATHI 30
+            </h1>
+            <p className="mt-3 max-w-lg text-lg font-medium text-white/95 sm:text-xl">
+              {strings.tagline}
+            </p>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-secondary">
+              One emergency, three connected perspectives: you, your trusted
+              circle, and nearby helpers. Configure your language, location
+              access, and first trusted contact in under a minute.
+            </p>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button
+                variant="emergency"
+                size="lg"
+                onClick={handleFinishOnboarding}
+                leftIcon={<ArrowRight className="h-5 w-5" aria-hidden="true" />}
+              >
+                Open Readiness Hub
+              </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => {
+                  void navigate(APP_ROUTES.simulator);
+                }}
+                leftIcon={<PlayCircle className="h-5 w-5" aria-hidden="true" />}
+              >
+                Preview Rescue Simulator
+              </Button>
+            </div>
+          </div>
+
+          {/* Signature Rescue Orbit Spatial Preview */}
+          <div
+            aria-hidden="true"
+            className="relative mx-auto flex w-full max-w-[320px] flex-col items-center justify-center rounded-[var(--radius-xl)] border border-navy-border/80 bg-navy-elevated/70 p-6"
           >
-            Open Readiness Hub
-          </Button>
-          <Button
-            variant="secondary"
-            size="lg"
-            onClick={() => {
-              void navigate(APP_ROUTES.simulator);
-            }}
-            leftIcon={<PlayCircle className="h-5 w-5" aria-hidden="true" />}
-          >
-            Preview Rescue Simulator
-          </Button>
+            <svg viewBox="0 0 260 260" className="h-56 w-56 select-none">
+              <defs>
+                <radialGradient id="hero-orbit-glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="rgba(240, 68, 68, 0.25)" />
+                  <stop offset="65%" stopColor="rgba(22, 163, 122, 0.08)" />
+                  <stop offset="100%" stopColor="rgba(16, 27, 45, 0)" />
+                </radialGradient>
+              </defs>
+              <circle cx="130" cy="130" r="120" fill="url(#hero-orbit-glow)" />
+              <circle
+                cx="130"
+                cy="130"
+                r="108"
+                fill="none"
+                stroke="#24344D"
+                strokeWidth="1.25"
+                strokeDasharray="4 4"
+              />
+              <circle
+                cx="130"
+                cy="130"
+                r="74"
+                fill="none"
+                stroke="#24344D"
+                strokeWidth="1.25"
+                strokeDasharray="4 4"
+              />
+              <circle
+                cx="130"
+                cy="130"
+                r="42"
+                fill="none"
+                stroke="#16A37A"
+                strokeOpacity="0.65"
+                strokeWidth="1.5"
+              />
+              {/* Connection lines */}
+              <line
+                x1="130"
+                y1="130"
+                x2="165"
+                y2="108"
+                stroke="#16A37A"
+                strokeWidth="2"
+              />
+              <line
+                x1="130"
+                y1="130"
+                x2="72"
+                y2="174"
+                stroke="#2563EB"
+                strokeWidth="1.5"
+                strokeDasharray="4 3"
+              />
+              <line
+                x1="130"
+                y1="130"
+                x2="212"
+                y2="178"
+                stroke="#8B9BB0"
+                strokeWidth="1.25"
+                strokeDasharray="3 4"
+              />
+              {/* Center SOS Node */}
+              <circle
+                cx="130"
+                cy="130"
+                r="22"
+                fill="#F04444"
+                className="animate-saathi-pulse"
+              />
+              <text
+                x="130"
+                y="134"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontSize="10"
+                fontWeight="700"
+              >
+                SOS
+              </text>
+              {/* Orbit Nodes */}
+              <circle
+                cx="165"
+                cy="108"
+                r="11"
+                fill="#16A37A"
+                stroke="#FFFFFF"
+                strokeWidth="1.5"
+              />
+              <text
+                x="165"
+                y="112"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontSize="8"
+                fontWeight="700"
+              >
+                F
+              </text>
+              <circle
+                cx="72"
+                cy="174"
+                r="11"
+                fill="#18263D"
+                stroke="#2563EB"
+                strokeWidth="1.75"
+              />
+              <text
+                x="72"
+                y="178"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontSize="8"
+                fontWeight="700"
+              >
+                H
+              </text>
+              <circle
+                cx="212"
+                cy="178"
+                r="10"
+                fill="#18263D"
+                stroke="#8B9BB0"
+                strokeWidth="1.5"
+              />
+              <text
+                x="212"
+                y="181"
+                textAnchor="middle"
+                fill="#8B9BB0"
+                fontSize="7.5"
+                fontWeight="700"
+              >
+                112
+              </text>
+            </svg>
+            <div className="mt-2 flex w-full items-center justify-between border-t border-navy-border pt-3 text-[11px] text-secondary">
+              <span>Inner Orbit: Family</span>
+              <span>Outer: Helpers</span>
+            </div>
+          </div>
         </div>
       </section>
 

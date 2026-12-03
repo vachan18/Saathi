@@ -216,6 +216,24 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
               fill="url(#saathi-orbit-glow)"
             />
 
+            {/* Subtle Precision Radar Crosshairs */}
+            <line
+              x1={24}
+              y1={ORBIT_CENTER}
+              x2={ORBIT_VIEWBOX_SIZE - 24}
+              y2={ORBIT_CENTER}
+              stroke="#1E2D45"
+              strokeWidth="1"
+            />
+            <line
+              x1={ORBIT_CENTER}
+              y1={24}
+              x2={ORBIT_CENTER}
+              y2={ORBIT_VIEWBOX_SIZE - 24}
+              stroke="#1E2D45"
+              strokeWidth="1"
+            />
+
             {/* Concentric Orbit Rings */}
             <circle
               cx={ORBIT_CENTER}
@@ -251,30 +269,30 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
               y={ORBIT_CENTER - 76}
               textAnchor="middle"
               fill="#8B9BB0"
-              fontSize="9"
+              fontSize="9.5"
               fontWeight="600"
             >
-              ORBIT 1 • 250M
+              Orbit 1 (250m)
             </text>
             <text
               x={ORBIT_CENTER}
               y={ORBIT_CENTER - 124}
               textAnchor="middle"
               fill="#8B9BB0"
-              fontSize="9"
+              fontSize="9.5"
               fontWeight="600"
             >
-              ORBIT 2 • 1KM
+              Orbit 2 (1km)
             </text>
             <text
               x={ORBIT_CENTER}
               y={ORBIT_CENTER - 172}
               textAnchor="middle"
               fill="#8B9BB0"
-              fontSize="9"
+              fontSize="9.5"
               fontWeight="600"
             >
-              ORBIT 3 • 2KM
+              Orbit 3 (2km)
             </text>
 
             {/* Visual Connection Lines from Emergency Center to Participants */}
@@ -429,8 +447,8 @@ export function RescueOrbit({ model, silentMode = false }: RescueOrbitProps) {
                   <div>
                     <p className="text-xs font-medium text-secondary">
                       {selectedParticipant.role === 'trusted_contact'
-                        ? 'Trusted Contact • Inner Orbit'
-                        : `Nearby Helper • Orbit ${String(selectedParticipant.orbitTier)}`}
+                        ? 'Trusted Contact (Inner Orbit)'
+                        : `Nearby Helper (Orbit ${String(selectedParticipant.orbitTier)})`}
                     </p>
                     <h3 className="text-base font-semibold text-white">
                       {selectedParticipant.name}

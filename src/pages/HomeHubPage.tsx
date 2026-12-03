@@ -9,7 +9,6 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useEmergency } from '@/app/EmergencyContext';
 import { AccessibilityControlsCard } from '@/components/emergency/AccessibilityControlsCard';
@@ -33,7 +32,7 @@ const EMERGENCY_TYPE_OPTIONS = (
   Object.keys(EMERGENCY_TYPE_LABELS) as EmergencyType[]
 ).map((key) => ({
   value: key,
-  label: `${EMERGENCY_TYPE_LABELS[key].label} — ${EMERGENCY_TYPE_LABELS[key].description}`,
+  label: `${EMERGENCY_TYPE_LABELS[key].label} (${EMERGENCY_TYPE_LABELS[key].description})`,
 }));
 
 export function HomeHubPage() {
@@ -82,16 +81,11 @@ export function HomeHubPage() {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="space-y-6"
-    >
+    <div className="space-y-8">
       {/* Header & Operating State */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-navy">
+          <h1 className="text-3xl font-bold tracking-[-0.025em] text-navy">
             Readiness Hub
           </h1>
           <p className="mt-1 text-sm text-secondary-accessible">
@@ -200,31 +194,36 @@ export function HomeHubPage() {
       {/* Prominent SOS Trigger Card */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start">
         <div className="space-y-6">
-          <Card surface="dark" className="text-center">
+          <Card
+            surface="dark"
+            className="relative overflow-hidden text-center shadow-[var(--shadow-elevated)]"
+          >
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <p className="text-[11px] font-semibold tracking-widest text-secondary uppercase">
-                Living Interface • One-Action SOS
-              </p>
+              <span className="text-xs font-medium text-secondary">
+                One-action emergency trigger
+              </span>
               {bystanderMode ? (
                 <Badge tone="info">Bystander Mode Active</Badge>
               ) : null}
             </div>
 
-            <div className="mx-auto my-6 flex h-40 w-40 items-center justify-center rounded-full bg-emergency-red/15">
-              <button
-                type="button"
-                onClick={handleSosTrigger}
-                aria-label={strings.sosButtonLabel}
-                className="animate-saathi-pulse flex h-32 w-32 flex-col items-center justify-center rounded-full bg-emergency-red px-2 text-white shadow-sos-glow transition-transform hover:scale-105 focus-visible:outline-white"
-              >
-                <ShieldAlert className="h-9 w-9" aria-hidden="true" />
-                <span className="mt-1 text-sm font-bold tracking-wide">
-                  {strings.sosButtonLabel}
-                </span>
-              </button>
+            <div className="relative mx-auto my-7 flex h-48 w-48 items-center justify-center rounded-full border border-white/10 bg-navy/60">
+              <div className="flex h-40 w-40 items-center justify-center rounded-full border border-emergency-red/30 bg-emergency-red/12">
+                <button
+                  type="button"
+                  onClick={handleSosTrigger}
+                  aria-label={strings.sosButtonLabel}
+                  className="animate-saathi-pulse flex h-32 w-32 flex-col items-center justify-center rounded-full bg-emergency-red px-2 text-white shadow-sos-glow transition-transform hover:scale-105 active:scale-95 focus-visible:outline-white"
+                >
+                  <ShieldAlert className="h-9 w-9" aria-hidden="true" />
+                  <span className="mt-1.5 text-sm font-bold tracking-wide">
+                    {strings.sosButtonLabel}
+                  </span>
+                </button>
+              </div>
             </div>
 
-            <p className="mx-auto max-w-md text-sm text-white/80">
+            <p className="mx-auto max-w-md text-sm leading-relaxed text-white/80">
               Starts a 3-second cancelable countdown so you can recover from
               accidental taps, or tap Send Now for immediate dispatch.
             </p>
@@ -366,7 +365,7 @@ export function HomeHubPage() {
               Rescue Simulator
             </h2>
             <p className="mt-1 text-sm text-secondary-accessible">
-              Rehearse the 30-second PS-1 flow safely.
+              Rehearse Victim, Family, and Helper perspectives safely.
             </p>
           </div>
           <Button
@@ -389,7 +388,7 @@ export function HomeHubPage() {
           language={onboarding.language}
           onCancel={() => {
             cancelSosCountdown();
-            setToastMessage('SOS cancelled — zero alerts sent.');
+            setToastMessage('SOS cancelled. No alerts were sent.');
           }}
           onSendNow={confirmSendNow}
           onChangeEmergencyType={setEmergencyType}
@@ -403,6 +402,6 @@ export function HomeHubPage() {
           setToastMessage(null);
         }}
       />
-    </motion.div>
+    </div>
   );
 }

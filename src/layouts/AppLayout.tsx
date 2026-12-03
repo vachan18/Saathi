@@ -16,24 +16,24 @@ export function AppLayout() {
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-20 border-b border-border-light bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-border-light/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             to={APP_ROUTES.landing}
-            className="flex items-center gap-2.5 rounded-[var(--radius-md)] py-1 pr-2"
+            className="flex items-center gap-2.5 rounded-[var(--radius-md)] py-1 pr-2 transition-opacity hover:opacity-90"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-navy text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-navy text-white shadow-sm">
               <ShieldAlert
                 className="h-5 w-5 text-emergency-red"
                 aria-hidden="true"
               />
             </span>
             <span className="flex flex-col">
-              <span className="text-base font-bold tracking-tight text-navy leading-none">
+              <span className="text-base font-bold tracking-[-0.02em] text-navy leading-none">
                 SAATHI 30
               </span>
               <span className="mt-0.5 text-[11px] font-medium text-secondary-accessible leading-none">
-                Network of Help
+                Emergency Network
               </span>
             </span>
           </Link>
@@ -51,7 +51,7 @@ export function AppLayout() {
             }
             className="hidden sm:inline-flex"
           >
-            {isOnline ? 'Online • Ready' : 'Offline Mode'}
+            {isOnline ? 'Online' : 'Offline Mode'}
           </Badge>
         </div>
       </header>
@@ -59,7 +59,7 @@ export function AppLayout() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 sm:px-6 md:pb-10"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 sm:px-6 md:pb-12"
       >
         <Outlet />
       </main>
