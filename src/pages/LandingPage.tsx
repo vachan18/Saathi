@@ -254,7 +254,7 @@ export function LandingPage() {
                         setActiveStep(step.id);
                       }}
                       className={cn(
-                        'relative flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] px-2.5 py-2 text-xs font-semibold transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]',
+                        'relative flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] px-2.5 py-2 text-xs font-semibold transition-[color,transform] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] active:scale-[0.98]',
                         isActive
                           ? 'text-navy'
                           : 'text-secondary-accessible hover:text-navy'
@@ -395,7 +395,7 @@ export function LandingPage() {
                 {locationState.errorMessage ? (
                   <p
                     role="alert"
-                    className="text-xs font-medium text-emergency-red-hover"
+                    className="animate-saathi-fade-up text-xs font-medium text-emergency-red-hover"
                   >
                     {locationState.errorMessage}
                   </p>
@@ -491,7 +491,7 @@ export function LandingPage() {
                   {contacts.map((contact) => (
                     <li
                       key={contact.id}
-                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
+                      className="animate-saathi-fade-up flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
                     >
                       <div>
                         <p className="font-semibold text-navy">
@@ -507,7 +507,7 @@ export function LandingPage() {
                           removeTrustedContact(contact.id);
                         }}
                         aria-label={`Remove ${contact.name}`}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] text-secondary-accessible transition-colors hover:bg-emergency-red-tint hover:text-emergency-red-hover"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] text-secondary-accessible transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:bg-emergency-red-tint hover:text-emergency-red-hover"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>

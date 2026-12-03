@@ -17,6 +17,13 @@ import { LocationStatusCard } from '@/components/emergency/LocationStatusCard';
 import { NetworkFailureBanner } from '@/components/emergency/NetworkFailureBanner';
 import { SosCountdownOverlay } from '@/components/emergency/SosCountdownOverlay';
 import { VoiceGuardCard } from '@/components/emergency/VoiceGuardCard';
+import {
+  AnimatedPresence,
+  FadeIn,
+  SlideIn,
+  StaggerContainer,
+  StaggerItem,
+} from '@/components/motion/MotionPrimitives';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -126,71 +133,87 @@ export function HomeHubPage() {
       </div>
 
       {/* Resolved confirmation banner */}
-      {lastResolvedIncident ? (
-        <Card
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 border-success-green/40 bg-success-green-tint/60"
-        >
-          <div>
-            <p className="text-sm font-semibold text-success-green-dark">
-              Session {lastResolvedIncident.id} marked safe.
-            </p>
-            <p className="text-xs text-secondary-accessible">
-              App has returned to normal operating state.
-            </p>
-          </div>
-          <Button variant="secondary" size="sm" onClick={clearResolvedIncident}>
-            Dismiss
-          </Button>
-        </Card>
-      ) : null}
+      <AnimatedPresence>
+        {lastResolvedIncident ? (
+          <SlideIn>
+            <Card
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 border-success-green/40 bg-success-green-tint/60"
+            >
+              <div>
+                <p className="text-sm font-semibold text-success-green-dark">
+                  Session {lastResolvedIncident.id} marked safe.
+                </p>
+                <p className="text-xs text-secondary-accessible">
+                  App has returned to normal operating state.
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={clearResolvedIncident}
+              >
+                Dismiss
+              </Button>
+            </Card>
+          </SlideIn>
+        ) : null}
+      </AnimatedPresence>
 
       {/* Duplicate SOS prevention notice */}
-      {duplicateSosNotice ? (
-        <Card
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 border-warning-amber/40 bg-warning-amber-tint"
-        >
-          <div className="flex items-center gap-2 text-sm font-medium text-navy">
-            <AlertTriangle
-              className="h-5 w-5 shrink-0 text-warning-amber"
-              aria-hidden="true"
-            />
-            <span>{duplicateSosNotice}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {activeIncident?.status === 'active' ? (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  void navigate(APP_ROUTES.emergency);
-                }}
-              >
-                Open Emergency Dashboard
-              </Button>
-            ) : null}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={dismissDuplicateNotice}
+      <AnimatedPresence>
+        {duplicateSosNotice ? (
+          <SlideIn>
+            <Card
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 border-warning-amber/40 bg-warning-amber-tint"
             >
-              Dismiss
-            </Button>
-          </div>
-        </Card>
-      ) : null}
+              <div className="flex items-center gap-2 text-sm font-medium text-navy">
+                <AlertTriangle
+                  className="h-5 w-5 shrink-0 text-warning-amber"
+                  aria-hidden="true"
+                />
+                <span>{duplicateSosNotice}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {activeIncident?.status === 'active' ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      void navigate(APP_ROUTES.emergency);
+                    }}
+                  >
+                    Open Emergency Dashboard
+                  </Button>
+                ) : null}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={dismissDuplicateNotice}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            </Card>
+          </SlideIn>
+        ) : null}
+      </AnimatedPresence>
 
       {/* Offline alert on Home Dashboard */}
-      {!isOnline ? (
-        <NetworkFailureBanner
-          emergencyType={emergencyType}
-          bystanderMode={bystanderMode}
-          location={locationState.snapshot}
-          manualLandmark={locationState.manualLandmark}
-          contacts={contacts}
-        />
-      ) : null}
+      <AnimatedPresence>
+        {!isOnline ? (
+          <FadeIn>
+            <NetworkFailureBanner
+              emergencyType={emergencyType}
+              bystanderMode={bystanderMode}
+              location={locationState.snapshot}
+              manualLandmark={locationState.manualLandmark}
+              contacts={contacts}
+            />
+          </FadeIn>
+        ) : null}
+      </AnimatedPresence>
 
       {/* Prominent SOS Trigger Card */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start">
@@ -265,124 +288,149 @@ export function HomeHubPage() {
           </div>
 
           {/* Location Capture Card */}
-          <LocationStatusCard
-            locationState={locationState}
-            onRefreshLocation={() => {
-              void refreshLocation();
-              setToastMessage('Refreshing GPS location…');
-            }}
-            onManualLandmarkChange={setManualLandmark}
-          />
+          <FadeIn>
+            <LocationStatusCard
+              locationState={locationState}
+              onRefreshLocation={() => {
+                void refreshLocation();
+                setToastMessage('Refreshing GPS location…');
+              }}
+              onManualLandmarkChange={setManualLandmark}
+            />
+          </FadeIn>
         </div>
 
-        <div className="space-y-6">
+        <StaggerContainer className="space-y-6">
           {/* Voice-First Assistant (with Text Alternatives) */}
-          <VoiceGuardCard
-            language={onboarding.language}
-            silentMode={silentMode}
-            voiceProvider={voiceProvider}
-            onChangeLanguage={setLanguage}
-            onVoiceSosTrigger={(type) => {
-              setEmergencyType(type);
-              triggerSos({ immediate: false });
-            }}
-          />
+          <StaggerItem>
+            <VoiceGuardCard
+              language={onboarding.language}
+              silentMode={silentMode}
+              voiceProvider={voiceProvider}
+              onChangeLanguage={setLanguage}
+              onVoiceSosTrigger={(type) => {
+                setEmergencyType(type);
+                triggerSos({ immediate: false });
+              }}
+            />
+          </StaggerItem>
 
           {/* Accessibility Preferences */}
-          <AccessibilityControlsCard
-            preferences={accessibility}
-            onChange={setAccessibility}
-          />
+          <StaggerItem>
+            <AccessibilityControlsCard
+              preferences={accessibility}
+              onChange={setAccessibility}
+            />
+          </StaggerItem>
 
           {/* Emergency History */}
-          <EmergencyHistoryCard history={history} />
-        </div>
+          <StaggerItem>
+            <EmergencyHistoryCard history={history} />
+          </StaggerItem>
+        </StaggerContainer>
       </div>
 
       {/* Trusted Contacts & Quick Shortcuts */}
-      <section
-        aria-label="Trusted contacts and readiness shortcuts"
-        className="grid gap-4 sm:grid-cols-3"
-      >
-        <Card padding="compact" className="flex flex-col justify-between gap-4">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <Users
-                className="h-5 w-5 text-success-green"
-                aria-hidden="true"
-              />
-              <Badge tone={contacts.length > 0 ? 'success' : 'warning'}>
-                {String(contacts.length)}{' '}
-                {contacts.length === 1 ? 'Contact' : 'Contacts'}
-              </Badge>
-            </div>
-            <h2 className="mt-2 text-base font-semibold text-navy">
-              Trusted Circle
-            </h2>
-            <p className="mt-1 text-sm text-secondary-accessible">
-              {contacts.length === 0
-                ? 'No trusted contacts yet. Add contacts so your circle is alerted.'
-                : `Primary: ${contacts[0]?.name ?? ''} (${contacts[0]?.phone ?? ''})`}
-            </p>
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            fullWidth
-            onClick={() => {
-              void navigate(APP_ROUTES.contacts);
-            }}
-          >
-            Manage Circle
-          </Button>
-        </Card>
+      <section aria-label="Trusted contacts and readiness shortcuts">
+        <StaggerContainer className="grid gap-4 sm:grid-cols-3">
+          <StaggerItem>
+            <Card
+              padding="compact"
+              className="flex h-full flex-col justify-between gap-4 transition-[border-color,box-shadow] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:border-navy/25 hover:shadow-md"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <Users
+                    className="h-5 w-5 text-success-green"
+                    aria-hidden="true"
+                  />
+                  <Badge tone={contacts.length > 0 ? 'success' : 'warning'}>
+                    {String(contacts.length)}{' '}
+                    {contacts.length === 1 ? 'Contact' : 'Contacts'}
+                  </Badge>
+                </div>
+                <h2 className="mt-2 text-base font-semibold text-navy">
+                  Trusted Circle
+                </h2>
+                <p className="mt-1 text-sm text-secondary-accessible">
+                  {contacts.length === 0
+                    ? 'No trusted contacts yet. Add contacts so your circle is alerted.'
+                    : `Primary: ${contacts[0]?.name ?? ''} (${contacts[0]?.phone ?? ''})`}
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                fullWidth
+                onClick={() => {
+                  void navigate(APP_ROUTES.contacts);
+                }}
+              >
+                Manage Circle
+              </Button>
+            </Card>
+          </StaggerItem>
 
-        <Card padding="compact" className="flex flex-col justify-between gap-4">
-          <div>
-            <FileHeart
-              className="h-5 w-5 text-emergency-red"
-              aria-hidden="true"
-            />
-            <h2 className="mt-2 text-base font-semibold text-navy">
-              Emergency Passport
-            </h2>
-            <p className="mt-1 text-sm text-secondary-accessible">
-              Medical summary, blood group, and allergies.
-            </p>
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            fullWidth
-            onClick={() => {
-              void navigate(APP_ROUTES.passport);
-            }}
-          >
-            Open Passport
-          </Button>
-        </Card>
+          <StaggerItem>
+            <Card
+              padding="compact"
+              className="flex h-full flex-col justify-between gap-4 transition-[border-color,box-shadow] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:border-navy/25 hover:shadow-md"
+            >
+              <div>
+                <FileHeart
+                  className="h-5 w-5 text-emergency-red"
+                  aria-hidden="true"
+                />
+                <h2 className="mt-2 text-base font-semibold text-navy">
+                  Emergency Passport
+                </h2>
+                <p className="mt-1 text-sm text-secondary-accessible">
+                  Medical summary, blood group, and allergies.
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                fullWidth
+                onClick={() => {
+                  void navigate(APP_ROUTES.passport);
+                }}
+              >
+                Open Passport
+              </Button>
+            </Card>
+          </StaggerItem>
 
-        <Card padding="compact" className="flex flex-col justify-between gap-4">
-          <div>
-            <PlayCircle className="h-5 w-5 text-info-blue" aria-hidden="true" />
-            <h2 className="mt-2 text-base font-semibold text-navy">
-              Rescue Simulator
-            </h2>
-            <p className="mt-1 text-sm text-secondary-accessible">
-              Rehearse Victim, Family, and Helper perspectives safely.
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            fullWidth
-            onClick={() => {
-              void navigate(APP_ROUTES.simulator);
-            }}
-          >
-            Launch Simulator
-          </Button>
-        </Card>
+          <StaggerItem>
+            <Card
+              padding="compact"
+              className="flex h-full flex-col justify-between gap-4 transition-[border-color,box-shadow] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] hover:border-navy/25 hover:shadow-md"
+            >
+              <div>
+                <PlayCircle
+                  className="h-5 w-5 text-info-blue"
+                  aria-hidden="true"
+                />
+                <h2 className="mt-2 text-base font-semibold text-navy">
+                  Rescue Simulator
+                </h2>
+                <p className="mt-1 text-sm text-secondary-accessible">
+                  Rehearse Victim, Family, and Helper perspectives safely.
+                </p>
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                fullWidth
+                onClick={() => {
+                  void navigate(APP_ROUTES.simulator);
+                }}
+              >
+                Launch Simulator
+              </Button>
+            </Card>
+          </StaggerItem>
+        </StaggerContainer>
       </section>
 
       {/* SOS Countdown Overlay */}
