@@ -159,4 +159,25 @@ describe('SAATHI 30 Rescue Simulator — 3-Session Synchronization & Demo Reset'
       ).toBeInTheDocument();
     });
   });
+
+  it('switches role views cleanly while preserving simulation disclaimer', async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <MemoryRouter initialEntries={['/simulator']}>
+        <SimulatorPage />
+      </MemoryRouter>
+    );
+    const scope = within(view.container);
+
+    await user.click(scope.getByRole('button', { name: /role 2: family/i }));
+    expect(
+      scope.getByRole('region', { name: /family view/i })
+    ).toBeInTheDocument();
+    expect(
+      scope.queryByRole('region', { name: /victim view/i })
+    ).not.toBeInTheDocument();
+    expect(
+      scope.getByText(/\[SIMULATION — NO REAL ALERTS SENT\]/i)
+    ).toBeInTheDocument();
+  });
 });

@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useEmergency } from '@/app/EmergencyContext';
+import { FadeIn } from '@/components/motion/MotionPrimitives';
 import { EmptyState } from '@/components/feedback/StateViews';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -198,6 +199,7 @@ export function PassportPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Badge
             tone={passportAuthorized ? 'success' : 'warning'}
+            className="transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)]"
             icon={
               passportAuthorized ? (
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -237,155 +239,163 @@ export function PassportPage() {
           className="space-y-4 lg:col-span-5"
         >
           {!passport ? (
-            <EmptyState
-              title="No Emergency Passport Saved"
-              description="Voluntarily add your blood group, allergies, emergency contact, and medical notes."
-              icon={<FileHeart className="h-6 w-6" aria-hidden="true" />}
-            />
+            <FadeIn key="passport-empty">
+              <EmptyState
+                title="No Emergency Passport Saved"
+                description="Voluntarily add your blood group, allergies, emergency contact, and medical notes."
+                icon={<FileHeart className="h-6 w-6" aria-hidden="true" />}
+              />
+            </FadeIn>
           ) : !passportAuthorized ? (
-            <section
-              role="region"
-              aria-label="Protected Passport Notice"
-              className="rounded-[20px] border border-warning-amber/40 bg-warning-amber-tint/70 p-6 shadow-card"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-amber/15 text-warning-amber">
-                  <Lock className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div className="space-y-1">
-                  <h2 className="text-base font-semibold text-navy">
-                    Sensitive Medical Details Protected
-                  </h2>
-                  <p className="text-sm text-secondary-accessible">
-                    Medical details for <strong>{passport.fullName}</strong> are
-                    locked. Authorize access to view or update this passport.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-5">
-                <Button
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                  onClick={() => {
-                    setPassportAuthorized(true);
-                  }}
-                  leftIcon={
-                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  }
-                >
-                  Authorize View
-                </Button>
-              </div>
-            </section>
-          ) : (
-            <section
-              aria-label="Active Medical Identity Card"
-              className="overflow-hidden rounded-[20px] border border-navy-border bg-navy text-white shadow-[var(--shadow-elevated)]"
-            >
-              {/* Card Top Strip */}
-              <div className="flex items-center justify-between gap-3 border-b border-navy-border px-6 py-4">
-                <div className="flex items-center gap-2">
-                  <HeartPulse
-                    className="h-4 w-4 text-emergency-red"
-                    aria-hidden="true"
-                  />
-                  <span className="text-xs font-semibold tracking-tight text-white/90">
-                    Medical Identity
+            <FadeIn key="passport-locked">
+              <section
+                role="region"
+                aria-label="Protected Passport Notice"
+                className="rounded-[20px] border border-warning-amber/40 bg-warning-amber-tint/70 p-6 shadow-card"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-amber/15 text-warning-amber">
+                    <Lock className="h-5 w-5" aria-hidden="true" />
                   </span>
-                </div>
-                <Badge tone={passport.shareDuringSos ? 'success' : 'neutral'}>
-                  {passport.shareDuringSos
-                    ? 'SOS Sharing Enabled'
-                    : 'Private Only'}
-                </Badge>
-              </div>
-
-              {/* Identity Body */}
-              <div className="space-y-5 p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-medium text-secondary">
-                      Emergency Passport active for {passport.fullName}
-                      {passport.bloodGroup ? ` (${passport.bloodGroup})` : ''}.
-                    </p>
-                    <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
-                      {passport.fullName}
+                  <div className="space-y-1">
+                    <h2 className="text-base font-semibold text-navy">
+                      Sensitive Medical Details Protected
                     </h2>
+                    <p className="text-sm text-secondary-accessible">
+                      Medical details for <strong>{passport.fullName}</strong>{' '}
+                      are locked. Authorize access to view or update this
+                      passport.
+                    </p>
                   </div>
-
-                  {passport.bloodGroup ? (
-                    <span className="inline-flex items-center gap-1 rounded-[12px] border border-emergency-red/40 bg-emergency-red/15 px-3 py-1.5 text-sm font-bold text-white">
-                      <Droplets
-                        className="h-4 w-4 text-emergency-red"
-                        aria-hidden="true"
-                      />
-                      {passport.bloodGroup}
-                    </span>
-                  ) : null}
                 </div>
 
-                {/* Medical Details Grid */}
-                <dl className="grid gap-3 rounded-[14px] border border-navy-border bg-navy-elevated/70 p-4 text-xs">
-                  <div className="flex items-start justify-between gap-3">
-                    <dt className="text-secondary">Allergies</dt>
-                    <dd className="text-right font-medium text-white">
-                      {passport.allergies || 'None reported'}
-                    </dd>
-                  </div>
-                  <div className="flex items-start justify-between gap-3 border-t border-navy-border pt-2.5">
-                    <dt className="text-secondary">Medical notes</dt>
-                    <dd className="text-right font-medium text-white">
-                      {passport.medicalInfo || 'None reported'}
-                    </dd>
-                  </div>
-                  <div className="flex items-start justify-between gap-3 border-t border-navy-border pt-2.5">
-                    <dt className="text-secondary">Emergency contact</dt>
-                    <dd className="text-right font-medium text-white">
-                      {passport.emergencyContactName
-                        ? `${passport.emergencyContactName} (${passport.emergencyContactPhone || 'No number'})`
-                        : 'Not set'}
-                    </dd>
-                  </div>
-                  <div className="flex items-start justify-between gap-3 border-t border-navy-border pt-2.5">
-                    <dt className="text-secondary">Sharing during SOS</dt>
-                    <dd className="text-right font-medium text-white">
-                      {passport.shareDuringSos
-                        ? 'Enabled for accepted responders'
-                        : 'Disabled (Private)'}
-                    </dd>
-                  </div>
-                </dl>
-
-                {/* Medical Profile Completion */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-secondary">
-                      Profile completeness
-                    </span>
-                    <span className="font-mono tabular-nums text-white">
-                      {String(completedFieldsCount)}/5 (
-                      {String(completionPercent)}
-                      %)
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-navy-elevated">
-                    <div
-                      style={{
-                        transform: `scaleX(${String(completionPercent / 100)})`,
-                      }}
-                      className={cn(
-                        'h-full w-full origin-left rounded-full transition-[transform,background-color] duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)]',
-                        completionPercent === 100
-                          ? 'bg-success-green'
-                          : 'bg-white'
-                      )}
+                <div className="mt-5">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    onClick={() => {
+                      setPassportAuthorized(true);
+                    }}
+                    leftIcon={
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    }
+                  >
+                    Authorize View
+                  </Button>
+                </div>
+              </section>
+            </FadeIn>
+          ) : (
+            <FadeIn key="passport-authorized">
+              <section
+                aria-label="Active Medical Identity Card"
+                className="overflow-hidden rounded-[20px] border border-navy-border bg-navy text-white shadow-[var(--shadow-elevated)]"
+              >
+                {/* Card Top Strip */}
+                <div className="flex items-center justify-between gap-3 border-b border-navy-border px-6 py-4">
+                  <div className="flex items-center gap-2">
+                    <HeartPulse
+                      className="h-4 w-4 text-emergency-red"
+                      aria-hidden="true"
                     />
+                    <span className="text-xs font-semibold tracking-tight text-white/90">
+                      Medical Identity
+                    </span>
+                  </div>
+                  <Badge tone={passport.shareDuringSos ? 'success' : 'neutral'}>
+                    {passport.shareDuringSos
+                      ? 'SOS Sharing Enabled'
+                      : 'Private Only'}
+                  </Badge>
+                </div>
+
+                {/* Identity Body */}
+                <div className="space-y-5 p-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-medium text-secondary">
+                        Emergency Passport active for {passport.fullName}
+                        {passport.bloodGroup ? ` (${passport.bloodGroup})` : ''}
+                        .
+                      </p>
+                      <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
+                        {passport.fullName}
+                      </h2>
+                    </div>
+
+                    {passport.bloodGroup ? (
+                      <span className="inline-flex items-center gap-1 rounded-[12px] border border-emergency-red/40 bg-emergency-red/15 px-3 py-1.5 text-sm font-bold text-white">
+                        <Droplets
+                          className="h-4 w-4 text-emergency-red"
+                          aria-hidden="true"
+                        />
+                        {passport.bloodGroup}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {/* Medical Details Grid */}
+                  <dl className="grid gap-3 rounded-[14px] border border-navy-border bg-navy-elevated/70 p-4 text-xs">
+                    <div className="flex items-start justify-between gap-3">
+                      <dt className="text-secondary">Allergies</dt>
+                      <dd className="text-right font-medium text-white">
+                        {passport.allergies || 'None reported'}
+                      </dd>
+                    </div>
+                    <div className="flex items-start justify-between gap-3 border-t border-navy-border pt-2.5">
+                      <dt className="text-secondary">Medical notes</dt>
+                      <dd className="text-right font-medium text-white">
+                        {passport.medicalInfo || 'None reported'}
+                      </dd>
+                    </div>
+                    <div className="flex items-start justify-between gap-3 border-t border-navy-border pt-2.5">
+                      <dt className="text-secondary">Emergency contact</dt>
+                      <dd className="text-right font-medium text-white">
+                        {passport.emergencyContactName
+                          ? `${passport.emergencyContactName} (${passport.emergencyContactPhone || 'No number'})`
+                          : 'Not set'}
+                      </dd>
+                    </div>
+                    <div className="flex items-start justify-between gap-3 border-t border-navy-border pt-2.5">
+                      <dt className="text-secondary">Sharing during SOS</dt>
+                      <dd className="text-right font-medium text-white">
+                        {passport.shareDuringSos
+                          ? 'Enabled for accepted responders'
+                          : 'Disabled (Private)'}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {/* Medical Profile Completion */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-secondary">
+                        Profile completeness
+                      </span>
+                      <span className="font-mono tabular-nums text-white">
+                        {String(completedFieldsCount)}/5 (
+                        {String(completionPercent)}
+                        %)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-navy-elevated">
+                      <div
+                        style={{
+                          transform: `scaleX(${String(completionPercent / 100)})`,
+                        }}
+                        className={cn(
+                          'h-full w-full origin-left rounded-full transition-[transform,background-color] duration-[var(--motion-duration-moderate)] ease-[var(--motion-ease-standard)]',
+                          completionPercent === 100
+                            ? 'bg-success-green'
+                            : 'bg-white'
+                        )}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            </section>
+              </section>
+            </FadeIn>
           )}
         </aside>
 
@@ -575,7 +585,7 @@ export function PassportPage() {
                 {saveError ? (
                   <p
                     role="alert"
-                    className="flex items-center gap-2 text-xs font-medium text-emergency-red-hover"
+                    className="animate-saathi-fade-up flex items-center gap-2 text-xs font-medium text-emergency-red-hover"
                   >
                     <ShieldAlert
                       className="h-4 w-4 shrink-0"

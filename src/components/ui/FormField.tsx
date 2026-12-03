@@ -55,7 +55,7 @@ export function TextField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'min-h-11 w-full rounded-[var(--radius-md)] border px-3.5 py-2 text-[15px]',
+          'min-h-11 w-full rounded-[var(--radius-md)] border px-3.5 py-2 text-[15px] transition-[border-color,box-shadow,background-color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] disabled:cursor-not-allowed disabled:opacity-60',
           isDark
             ? 'bg-navy text-white placeholder:text-secondary'
             : 'bg-white text-navy placeholder:text-secondary',
@@ -83,7 +83,7 @@ export function TextField({
         <p
           id={errorId}
           role="alert"
-          className="text-[13px] font-medium text-emergency-red-hover"
+          className="animate-saathi-fade-up text-[13px] font-medium text-emergency-red-hover"
         >
           {error}
         </p>
@@ -138,7 +138,7 @@ export function SelectField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'min-h-11 w-full rounded-[var(--radius-md)] border px-3.5 py-2 text-[15px]',
+          'min-h-11 w-full rounded-[var(--radius-md)] border px-3.5 py-2 text-[15px] transition-[border-color,box-shadow,background-color] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-standard)] disabled:cursor-not-allowed disabled:opacity-60',
           isDark ? 'bg-navy text-white' : 'bg-white text-navy',
           error
             ? 'border-emergency-red'
@@ -174,7 +174,7 @@ export function SelectField({
         <p
           id={errorId}
           role="alert"
-          className="text-[13px] font-medium text-emergency-red-hover"
+          className="animate-saathi-fade-up text-[13px] font-medium text-emergency-red-hover"
         >
           {error}
         </p>

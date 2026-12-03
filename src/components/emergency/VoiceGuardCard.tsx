@@ -152,7 +152,16 @@ export function VoiceGuardCard({
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
+          {isListening ? (
+            <Badge
+              tone="emergency"
+              className="animate-saathi-pulse"
+              icon={<Mic className="h-3.5 w-3.5" aria-hidden="true" />}
+            >
+              Listening…
+            </Badge>
+          ) : null}
           {silentMode ? (
             <Badge
               tone="info"
@@ -210,14 +219,17 @@ export function VoiceGuardCard({
       {voiceError ? (
         <p
           role="alert"
-          className="mt-3 rounded-[var(--radius-sm)] bg-emergency-red-tint px-3 py-2 text-xs font-medium text-emergency-red-hover"
+          className="animate-saathi-fade-up mt-3 rounded-[var(--radius-sm)] bg-emergency-red-tint px-3 py-2 text-xs font-medium text-emergency-red-hover"
         >
           {voiceError}
         </p>
       ) : null}
 
       {lastTranscript ? (
-        <p className="mt-2 text-xs text-secondary-accessible">
+        <p
+          aria-live="polite"
+          className="animate-saathi-fade-up mt-2 text-xs text-secondary-accessible"
+        >
           Heard:{' '}
           <span className="font-semibold text-navy">{lastTranscript}</span>
         </p>

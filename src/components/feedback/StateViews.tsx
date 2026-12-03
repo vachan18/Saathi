@@ -54,7 +54,7 @@ export function ErrorState({
     <Card
       role="alert"
       className={cn(
-        'border-emergency-red/25 bg-emergency-red-tint/50 text-center',
+        'animate-saathi-fade-up border-emergency-red/25 bg-emergency-red-tint/50 text-center',
         className
       )}
     >
@@ -98,7 +98,7 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <Card className={cn('text-center', className)}>
+    <Card className={cn('animate-saathi-fade-up text-center', className)}>
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-background text-secondary-accessible">
         {icon ?? <Inbox className="h-6 w-6" aria-hidden="true" />}
       </div>
