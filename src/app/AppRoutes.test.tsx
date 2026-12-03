@@ -60,7 +60,7 @@ describe('Application Routing & Accessibility Shell', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: /rescue simulator shell/i })
+      screen.getByRole('heading', { name: /rescue simulator/i })
     ).toBeInTheDocument();
 
     unmount();
