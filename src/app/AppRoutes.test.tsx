@@ -23,7 +23,7 @@ describe('Application Routing & Accessibility Shell', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: /readiness hub/i })
+      await screen.findByRole('heading', { name: /readiness hub/i })
     ).toBeInTheDocument();
   });
 
@@ -37,7 +37,7 @@ describe('Application Routing & Accessibility Shell', () => {
     );
 
     await user.click(
-      screen.getByRole('button', { name: /save emergency passport/i })
+      await screen.findByRole('button', { name: /save emergency passport/i })
     );
     expect(screen.getByRole('alert')).toHaveTextContent(
       /full name is required/i
@@ -45,14 +45,14 @@ describe('Application Routing & Accessibility Shell', () => {
 
     await user.type(screen.getByLabelText(/full name/i), 'Priya Sharma');
     await user.click(
-      screen.getByRole('button', { name: /save emergency passport/i })
+      await screen.findByRole('button', { name: /save emergency passport/i })
     );
     expect(
       screen.getByText(/emergency passport active for priya sharma/i)
     ).toBeInTheDocument();
   });
 
-  it('renders Simulator shell and 404 fallback route', () => {
+  it('renders Simulator shell and 404 fallback route', async () => {
     const { unmount } = render(
       <MemoryRouter initialEntries={['/simulator']}>
         <AppRoutes />
@@ -60,7 +60,7 @@ describe('Application Routing & Accessibility Shell', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: /rescue simulator/i })
+      await screen.findByRole('heading', { name: /rescue simulator/i })
     ).toBeInTheDocument();
 
     unmount();
@@ -72,7 +72,7 @@ describe('Application Routing & Accessibility Shell', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: /route not found/i })
+      await screen.findByRole('heading', { name: /route not found/i })
     ).toBeInTheDocument();
   });
 });

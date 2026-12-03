@@ -116,7 +116,7 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
       screen.getByRole('button', { name: /open readiness hub/i })
     );
     expect(
-      screen.getByRole('heading', { name: /readiness hub/i })
+      await screen.findByRole('heading', { name: /readiness hub/i })
     ).toBeInTheDocument();
     expect(
       screen.getByText(/system ready • normal operating state/i)
@@ -124,7 +124,9 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
 
     // Toggle Bystander Mode & trigger SOS
     await user.click(screen.getByRole('switch', { name: /bystander mode/i }));
-    await user.click(screen.getByRole('button', { name: /trigger sos/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /trigger sos/i })
+    );
 
     // Countdown overlay appears
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -170,7 +172,9 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
       connectivityProvider: connectivity.provider,
     });
 
-    await user.click(screen.getByRole('button', { name: /trigger sos/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /trigger sos/i })
+    );
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     await user.click(
@@ -193,7 +197,9 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
       connectivityProvider: connectivity.provider,
     });
 
-    await user.click(screen.getByRole('button', { name: /trigger sos/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /trigger sos/i })
+    );
     await user.click(screen.getByRole('button', { name: /send alert now/i }));
 
     await waitFor(() => {
@@ -229,7 +235,7 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
     });
 
     await user.click(
-      screen.getByRole('button', { name: /capture gps location/i })
+      await screen.findByRole('button', { name: /capture gps location/i })
     );
 
     await waitFor(() => {
@@ -241,7 +247,9 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
       'Near Metro Gate 2'
     );
 
-    await user.click(screen.getByRole('button', { name: /trigger sos/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /trigger sos/i })
+    );
     await user.click(screen.getByRole('button', { name: /send alert now/i }));
 
     await waitFor(() => {
@@ -268,7 +276,7 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
     });
 
     await user.click(
-      screen.getByRole('button', { name: /capture gps location/i })
+      await screen.findByRole('button', { name: /capture gps location/i })
     );
 
     await waitFor(() => {
@@ -301,7 +309,7 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
     });
 
     await user.click(
-      screen.getByRole('button', { name: /capture gps location/i })
+      await screen.findByRole('button', { name: /capture gps location/i })
     );
 
     await waitFor(() => {
@@ -337,10 +345,12 @@ describe('SAATHI 30 Core Emergency E2E Flows', () => {
     });
 
     expect(
-      screen.getByText(/network unavailable — offline mode/i)
+      await screen.findByText(/network unavailable — offline mode/i)
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /trigger sos/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /trigger sos/i })
+    );
     await user.click(screen.getByRole('button', { name: /send alert now/i }));
 
     await waitFor(() => {

@@ -57,7 +57,7 @@ describe('SAATHI 30 Advanced Features', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('SMS Prepared')).toBeInTheDocument();
+    expect(await screen.findByText('SMS Prepared')).toBeInTheDocument();
     expect(
       screen.getByText(/prefilled emergency sms is ready\. not yet sent\./i)
     ).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe('SAATHI 30 Advanced Features', () => {
     );
 
     expect(
-      screen.getByText(/browser speech recognition is unavailable/i)
+      await screen.findByText(/browser speech recognition is unavailable/i)
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /start voice listening/i })
@@ -160,7 +160,7 @@ describe('SAATHI 30 Advanced Features', () => {
     expect(window.localStorage.getItem('saathi30.v1.passport')).toBeNull();
 
     // SEC-01: First-time responder sharing must default to OFF (explicit opt-in required)
-    const shareSwitch = screen.getByRole('switch', {
+    const shareSwitch = await screen.findByRole('switch', {
       name: /share passport with accepted responders during sos/i,
     });
     expect(shareSwitch).not.toBeChecked();
@@ -222,7 +222,9 @@ describe('SAATHI 30 Advanced Features', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('switch', { name: /large text/i }));
+    await user.click(
+      await screen.findByRole('switch', { name: /large text/i })
+    );
     await user.click(screen.getByRole('switch', { name: /high contrast/i }));
     await user.click(screen.getByRole('switch', { name: /reduced motion/i }));
 
@@ -328,7 +330,7 @@ describe('SAATHI 30 Advanced Features', () => {
     );
 
     // User begins typing an unsaved edit before async server hydration completes
-    const nameInput = screen.getByLabelText(/full name/i);
+    const nameInput = await screen.findByLabelText(/full name/i);
     await user.type(nameInput, 'Unsaved Custom Name');
     expect(nameInput).toHaveValue('Unsaved Custom Name');
 

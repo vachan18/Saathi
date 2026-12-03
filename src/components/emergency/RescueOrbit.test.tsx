@@ -139,7 +139,9 @@ describe('RescueOrbit Visualization & Realtime Integration', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: /trigger sos/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /trigger sos/i })
+    );
     await user.click(screen.getByRole('button', { name: /send alert now/i }));
 
     await waitFor(() => {
