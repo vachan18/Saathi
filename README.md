@@ -14,8 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://saathi-30.vercel.app"><strong>Live App (Vercel)</strong></a> ·
-  <a href="https://saathi-30.vercel.app/demo"><strong>3-Phone Judge Stage (/demo)</strong></a> ·
+  <a href="https://saathi-vachanus-4552s-projects.vercel.app"><strong>Live App (Vercel)</strong></a> ·
+  <a href="https://saathi-vachanus-4552s-projects.vercel.app/demo"><strong>3-Phone Judge Stage (/demo)</strong></a> ·
   <a href="docs/DESIGN-RATIONALE.md"><strong>Design Rationale</strong></a> ·
   <a href="docs/DESIGN-LANGUAGE.md"><strong>Design Language</strong></a> ·
   <a href="docs/brand/"><strong>Brand Assets</strong></a>
@@ -37,9 +37,9 @@ Most emergency apps fail at the exact moment they are needed: they assume calm r
 
 ## Interactive Walkthrough
 
-Open **[https://saathi-30.vercel.app](https://saathi-30.vercel.app)** (renders inside a realistic mobile frame on desktop, or full-screen on mobile):
+Open **[https://saathi-vachanus-4552s-projects.vercel.app](https://saathi-vachanus-4552s-projects.vercel.app)** (renders inside a realistic mobile frame on desktop, or full-screen on mobile):
 
-1. **3-Phone Synchronized Demo (`/demo`):** Open [https://saathi-30.vercel.app/demo](https://saathi-30.vercel.app/demo) to watch **Person in Distress**, **Lock-Screen Live Activity**, and **Family Member's Phone** side by side — with one-click **Simulate Crash**, **Network: on/off**, and **Reset**.
+1. **3-Phone Synchronized Demo (`/demo`):** Open [https://saathi-vachanus-4552s-projects.vercel.app/demo](https://saathi-vachanus-4552s-projects.vercel.app/demo) to watch **Person in Distress**, **Lock-Screen Live Activity**, and **Family Member's Phone** side by side — with one-click **Simulate Crash**, **Network: on/off**, and **Reset**.
 2. **One-Tap SOS & Live Rescue (`/` → `/sos`):** Tap the 214 px SOS orb (or say _"Help" / "Bachao" / "Sahaya"_), let the 3 s countdown lock, watch live road-routed responders and golden-hour timer, toggle **Silent Mode** or **Breathe**, then **Hold to Mark Safe**.
 3. **Bystander Mode (`/help-someone`):** Tap **Help someone else** → _Send ambulance here_ → 2-question triage → interactive **110 bpm CPR Coach** (audio + haptics) and Good Samaritan legal reassurance.
 4. **Offline & Low-Network Resilience:** Open **Settings** (top-right on Home) → switch **Network** to `Weak 2G` or `Offline` → trigger SOS to inspect the prefilled SMS fallback with map link, promoted `Call 112`, and automatic retry on reconnect.
