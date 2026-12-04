@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -76,10 +74,14 @@ import type {
   LanguageCode,
   LocationState,
   OnboardingState,
+  OrbitHelperParticipant,
+  OrbitParticipantStatus,
   RealtimeConnectionState,
   TrustedContact,
   TrustedContactInput,
 } from '@/types/emergency';
+import type { EmergencyContextValue } from '@/app/emergencyContextTypes';
+import { EmergencyContext } from '@/app/EmergencyContextStore';
 
 export interface EmergencyDependencies {
   readonly geolocationProvider?: GeolocationProvider;
@@ -90,67 +92,12 @@ export interface EmergencyDependencies {
   readonly supabaseService?: SupabaseEmergencyService | null;
 }
 
-export interface EmergencyContextValue {
-  readonly onboarding: OnboardingState;
-  readonly contacts: readonly TrustedContact[];
-  readonly locationState: LocationState;
-  readonly isOnline: boolean;
-  readonly realtimeState: RealtimeConnectionState;
-  readonly backendMode: 'supabase' | 'local';
-  readonly emergencyType: EmergencyType;
-  readonly bystanderMode: boolean;
-  readonly silentMode: boolean;
-  readonly activeIncident: IncidentSession | null;
-  readonly lastResolvedIncident: IncidentSession | null;
-  readonly duplicateSosNotice: string | null;
-  readonly passport: EmergencyPassport | null;
-  readonly passportAuthorized: boolean;
-  readonly passportPersistenceMode: 'authenticated_server' | 'session_only';
-  readonly accessibility: AccessibilityPreferences;
-  readonly history: readonly EmergencyHistoryRecord[];
-  readonly voiceProvider: VoiceProvider;
-  readonly setLanguage: (language: LanguageCode) => void;
-  readonly markPermissionsExplained: () => void;
-  readonly completeOnboarding: () => void;
-  readonly addTrustedContact: (
-    input: TrustedContactInput
-  ) => ContactValidationResult;
-  readonly removeTrustedContact: (id: string) => void;
-  readonly toggleContactVerified: (id: string) => void;
-  readonly refreshLocation: () => Promise<void>;
-  readonly setManualLandmark: (landmark: string) => void;
-  readonly setEmergencyType: (type: EmergencyType) => void;
-  readonly setBystanderMode: (enabled: boolean) => void;
-  readonly setSilentMode: (enabled: boolean) => void;
-  readonly triggerSos: (options?: { readonly immediate?: boolean }) => {
-    readonly accepted: boolean;
-  };
-  readonly confirmSendNow: () => void;
-  readonly cancelSosCountdown: () => void;
-  readonly retryContactNotifications: () => Promise<void>;
-  readonly markSafe: () => void;
-  readonly clearResolvedIncident: () => void;
-  readonly dismissDuplicateNotice: () => void;
-  readonly savePassport: (passport: EmergencyPassport) => Promise<{
-    readonly ok: boolean;
-    readonly persistedToServer: boolean;
-    readonly error?: string;
-  }>;
-  readonly revokePassportSharing: () => Promise<{
-    readonly ok: boolean;
-    readonly error?: string;
-  }>;
-  readonly deletePassport: () => Promise<{
-    readonly ok: boolean;
-    readonly error?: string;
-  }>;
-  readonly setPassportAuthorized: (authorized: boolean) => void;
-  readonly setAccessibility: (prefs: AccessibilityPreferences) => void;
-  readonly appendSilentRescueNote: (note: string) => void;
-  readonly clearDeviceData: () => void;
+export interface TriggerSosOptions {
+  readonly immediate?: boolean;
+  /** Overrides the current mode for this trigger only (e.g. one-tap bystander SOS). */
+  readonly bystanderMode?: boolean;
+  readonly emergencyType?: EmergencyType;
 }
-
-const EmergencyContext = createContext<EmergencyContextValue | null>(null);
 
 export interface EmergencyProviderProps {
   readonly children: ReactNode;
@@ -629,15 +576,23 @@ export function EmergencyProvider({
   }, []);
 
   const triggerSos = useCallback(
-    (options?: { readonly immediate?: boolean }) => {
+    (options?: TriggerSosOptions) => {
       const current = activeIncidentRef.current;
+      const effectiveBystander = options?.bystanderMode ?? bystanderMode;
+      const effectiveType = options?.emergencyType ?? emergencyType;
+      if (options?.bystanderMode !== undefined) {
+        setBystanderMode(options.bystanderMode);
+      }
+      if (options?.emergencyType !== undefined) {
+        setEmergencyTypeState(options.emergencyType);
+      }
       const snapshot = locationState.snapshot
         ? refreshLocationSnapshot(locationState.snapshot)
         : null;
 
       const result = startSosCountdown(current, {
-        emergencyType,
-        bystanderMode,
+        emergencyType: effectiveType,
+        bystanderMode: effectiveBystander,
         silentMode,
         location: snapshot,
         manualLandmark: locationState.manualLandmark,
@@ -673,6 +628,23 @@ export function EmergencyProvider({
       refreshLocation,
       silentMode,
     ]
+  );
+
+  const reportHelperUpdate = useCallback((helper: OrbitHelperParticipant) => {
+    setActiveIncident((prev) =>
+      prev?.status === 'active' ? upsertHelperParticipant(prev, helper) : prev
+    );
+  }, []);
+
+  const reportContactResponse = useCallback(
+    (contactId: string, status: OrbitParticipantStatus) => {
+      setActiveIncident((prev) =>
+        prev?.status === 'active'
+          ? updateContactResponseStatus(prev, contactId, status)
+          : prev
+      );
+    },
+    []
   );
 
   const confirmSendNow = useCallback(() => {
@@ -942,6 +914,8 @@ export function EmergencyProvider({
       setBystanderMode,
       setSilentMode,
       triggerSos,
+      reportHelperUpdate,
+      reportContactResponse,
       confirmSendNow,
       cancelSosCountdown,
       retryContactNotifications,
@@ -985,6 +959,8 @@ export function EmergencyProvider({
       setManualLandmark,
       setEmergencyType,
       triggerSos,
+      reportHelperUpdate,
+      reportContactResponse,
       confirmSendNow,
       cancelSosCountdown,
       retryContactNotifications,
@@ -1005,12 +981,4 @@ export function EmergencyProvider({
       {children}
     </EmergencyContext.Provider>
   );
-}
-
-export function useEmergency(): EmergencyContextValue {
-  const context = useContext(EmergencyContext);
-  if (!context) {
-    throw new Error('useEmergency must be used within an EmergencyProvider');
-  }
-  return context;
 }

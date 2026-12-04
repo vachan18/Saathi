@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '@/app/AppRoutes';
-import { EmergencyProvider, useEmergency } from '@/app/EmergencyContext';
+import { EmergencyProvider } from '@/app/EmergencyContext';
+import { useEmergency } from '@/app/useEmergency';
 import type {
   SessionRealtimeHandlers,
   SupabaseEmergencyService,
@@ -53,8 +54,16 @@ describe('EmergencyContext Supabase Runtime Integration', () => {
       ),
     } as unknown as SupabaseEmergencyService;
 
+    window.localStorage.setItem(
+      'saathi30.v1.onboarding',
+      JSON.stringify({
+        completed: true,
+        language: 'en',
+        permissionsExplained: true,
+      })
+    );
     render(
-      <MemoryRouter initialEntries={['/hub']}>
+      <MemoryRouter initialEntries={['/']}>
         <AppRoutes
           emergencyDependencies={{
             supabaseService: mockSupabaseService,
@@ -63,10 +72,8 @@ describe('EmergencyContext Supabase Runtime Integration', () => {
       </MemoryRouter>
     );
 
-    await user.click(
-      await screen.findByRole('button', { name: /trigger sos/i })
-    );
-    await user.click(screen.getByRole('button', { name: /send alert now/i }));
+    await user.click(await screen.findByRole('button', { name: /send sos/i }));
+    await user.click(await screen.findByRole('button', { name: /send now/i }));
 
     await waitFor(() => {
       expect(mockSupabaseService.createEmergencySession).toHaveBeenCalledOnce();
@@ -79,7 +86,7 @@ describe('EmergencyContext Supabase Runtime Integration', () => {
       );
     });
 
-    expect(await screen.findByText('Realtime Live')).toBeInTheDocument();
+    expect(await screen.findByText(/sos live/i)).toBeInTheDocument();
   });
 
   it('reports local backendMode when supabaseService is null', () => {
@@ -134,8 +141,16 @@ describe('EmergencyContext Supabase Runtime Integration', () => {
       JSON.stringify([{ id: 'c1', name: 'Meera', phone: '+919876543210' }])
     );
 
+    window.localStorage.setItem(
+      'saathi30.v1.onboarding',
+      JSON.stringify({
+        completed: true,
+        language: 'en',
+        permissionsExplained: true,
+      })
+    );
     render(
-      <MemoryRouter initialEntries={['/hub']}>
+      <MemoryRouter initialEntries={['/']}>
         <EmergencyProvider>
           <CleanupProbe />
         </EmergencyProvider>

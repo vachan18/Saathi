@@ -1,8 +1,8 @@
 {
-  "name": "saathi-30",
+  "name": "saathi",
   "private": true,
   "version": "0.1.0",
-  "description": "SAATHI 30 — Your emergency. One action. A network of help.",
+  "description": "Saathi — emergency help in one tap, for anyone.",
   "type": "module",
   "engines": {
     "node": ">=20.19.0",
@@ -43,11 +43,13 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.120.0",
-    "lucide-react": "^1.86.0",
+    "maplibre-gl": "^6.20.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "uqr": "^0.1.3"
   }
 }

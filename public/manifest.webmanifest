@@ -1,0 +1,16 @@
+{
+  "name": "Saathi — emergency help in one tap",
+  "short_name": "Saathi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F5F1",
+  "theme_color": "#E0301F",
+  "icons": [
+    {
+      "src": "/brand/saathi-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

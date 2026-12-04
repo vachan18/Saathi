@@ -1,14 +1,14 @@
-# AGENTS.md — SAATHI 30 Engineering Instructions
+# AGENTS.md — Saathi Engineering Instructions
 
-This file is the canonical engineering guide for AI coding agents and contributors working in **SAATHI 30** (_"Your emergency. One action. A network of help."_).
+This file is the canonical engineering guide for AI coding agents and contributors working in **Saathi** (_"Your emergency. One action. A network of help."_).
 
 ## 1. Project Overview
 
-SAATHI 30 is an emergency-response web application built with a strict, maintainable frontend foundation:
+Saathi is an emergency-response web application built with a strict, maintainable frontend foundation:
 
 - **Framework:** React + TypeScript + Vite
 - **Styling:** Tailwind CSS (`@tailwindcss/vite`)
-- **Icons:** Lucide React (`lucide-react`)
+- **Icons:** Phosphor Icons (`@phosphor-icons/react`), duotone by default, imported via `src/ui/icons.ts`
 - **Testing:** Vitest + React Testing Library + `@testing-library/jest-dom`
 - **Code Quality:** ESLint (strict TypeScript rules) + Prettier
 

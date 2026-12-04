@@ -91,3 +91,9 @@ export function validateTrustedContactInput(
 export function isValidEmergencyType(value: string): value is EmergencyType {
   return VALID_EMERGENCY_TYPES.includes(value as EmergencyType);
 }
+
+/** Display format for Indian mobiles: +91 90000 00001 (others unchanged). */
+export function formatPhoneForDisplay(phone: string): string {
+  const m = /^\+91(\d{5})(\d{5})$/.exec(phone);
+  return m ? `+91 ${m[1] ?? ''} ${m[2] ?? ''}` : phone;
+}

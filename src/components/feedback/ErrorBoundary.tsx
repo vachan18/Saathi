@@ -1,7 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { AlertTriangle, RotateCcw } from '@/ui/icons';
 
 interface ErrorBoundaryProps {
   readonly children: ReactNode;
@@ -35,34 +33,37 @@ export class ErrorBoundary extends Component<
   public override render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10">
-          <Card className="w-full max-w-md text-center" role="alert">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emergency-red-tint text-emergency-red">
-              <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+        <main className="flex min-h-dvh items-center justify-center bg-paper px-5 py-10">
+          <div
+            className="w-full max-w-sm rounded-[24px] bg-surface p-6 text-center shadow-card ring-1 ring-line"
+            role="alert"
+          >
+            <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-sos-soft text-sos">
+              <AlertTriangle className="size-6" aria-hidden="true" />
             </div>
-            <h1 className="text-xl font-bold text-navy">
+            <h1 className="font-display text-[22px] font-bold text-ink">
               {this.props.fallbackTitle ?? 'Something went wrong'}
             </h1>
-            <p className="mt-2 text-sm text-secondary-accessible">
-              SAATHI 30 encountered an unexpected interface error. You can
-              recover safely without losing your emergency readiness.
+            <p className="mt-2 text-[15px] text-ink-2">
+              The screen hit an error. If this is an emergency, call 112 now —
+              it works without the app.
             </p>
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-              <Button
-                variant="primary"
-                onClick={this.handleReset}
-                leftIcon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
-              >
-                Try Again
-              </Button>
+            <div className="mt-6 grid gap-2.5">
               <a
                 href="tel:112"
-                className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-emergency-red px-5 text-[15px] font-semibold text-white hover:bg-emergency-red-hover"
+                className="flex h-14 items-center justify-center rounded-[18px] bg-sos text-[17px] font-semibold text-white"
               >
-                Call 112 Directly
+                Call 112
               </a>
+              <button
+                type="button"
+                onClick={this.handleReset}
+                className="flex h-12 items-center justify-center gap-2 rounded-[16px] bg-sunken text-[15px] font-semibold text-ink"
+              >
+                <RotateCcw className="size-4" aria-hidden="true" /> Try again
+              </button>
             </div>
-          </Card>
+          </div>
         </main>
       );
     }

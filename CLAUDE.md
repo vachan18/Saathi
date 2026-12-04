@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-Read [AGENTS.md](AGENTS.md) first — it is the canonical engineering instruction set for **SAATHI 30**.
+Read [AGENTS.md](AGENTS.md) first — it is the canonical engineering instruction set for **Saathi**.
 
 ## Key Reminders
 
-- **Stack:** React, TypeScript (strict), Vite, Tailwind CSS, Lucide React, Vitest, React Testing Library, ESLint, Prettier.
+- **Stack:** React, TypeScript (strict), Vite, Tailwind CSS, Phosphor Icons, Vitest, React Testing Library, ESLint, Prettier.
 - **Branches & Commits:** Use `feature/`, `fix/`, `docs/`, `test/`, or `chore/` branches and Conventional Commits targeting `main`.
 - **Non-negotiables:** No `any`, no disabled lint/tests, no hardcoded secrets, no unnecessary dependencies.
 - **Verification before finishing:** Always run and verify:
