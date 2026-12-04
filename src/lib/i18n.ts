@@ -59,7 +59,7 @@ export interface LocalizedStrings {
 const COPY_BY_LANGUAGE: Record<LanguageCode, LocalizedStrings> = {
   en: {
     tagline: 'Your emergency. One action. A network of help.',
-    welcomeTitle: 'Welcome to SAATHI 30',
+    welcomeTitle: 'Welcome to Saathi',
     sosButtonLabel: 'TRIGGER SOS',
     normalStateBadge: 'System Ready • Normal Operating State',
     bystanderLabel: 'Bystander Mode',
@@ -69,7 +69,7 @@ const COPY_BY_LANGUAGE: Record<LanguageCode, LocalizedStrings> = {
   },
   hi: {
     tagline: 'आपकी आपात स्थिति। एक कदम। मदद का नेटवर्क।',
-    welcomeTitle: 'SAATHI 30 में आपका स्वागत है',
+    welcomeTitle: 'Saathi में आपका स्वागत है',
     sosButtonLabel: 'SOS अलर्ट भेजें',
     normalStateBadge: 'सिस्टम तैयार • सामान्य स्थिति',
     bystanderLabel: 'बायस्टैंडर मोड (दूसरों की मदद)',
@@ -79,7 +79,7 @@ const COPY_BY_LANGUAGE: Record<LanguageCode, LocalizedStrings> = {
   },
   kn: {
     tagline: 'ನಿಮ್ಮ ತುರ್ತು ಪರಿಸ್ಥಿತಿ. ಒಂದು ಕ್ರಮ. ಸಹಾಯದ ಜಾಲ.',
-    welcomeTitle: 'SAATHI 30 ಗೆ ಸುಸ್ವಾಗತ',
+    welcomeTitle: 'Saathi ಗೆ ಸುಸ್ವಾಗತ',
     sosButtonLabel: 'SOS ಕಳುಹಿಸಿ',
     normalStateBadge: 'ಸಿಸ್ಟಮ್ ಸಿದ್ಧವಾಗಿದೆ • ಸಾಮಾನ್ಯ ಸ್ಥಿತಿ',
     bystanderLabel: 'ಬೈಸ್ಟ್ಯಾಂಡರ್ ಮೋಡ್',
@@ -89,7 +89,7 @@ const COPY_BY_LANGUAGE: Record<LanguageCode, LocalizedStrings> = {
   },
   ta: {
     tagline: 'உங்கள் அவசரம். ஒரு செயல். உதவியின் வலைப்பின்னல்.',
-    welcomeTitle: 'SAATHI 30-க்கு வரவேற்கிறோம்',
+    welcomeTitle: 'Saathi-க்கு வரவேற்கிறோம்',
     sosButtonLabel: 'SOS உதவி அனுப்பு',
     normalStateBadge: 'அமைப்பு தயார் • சாதாரண நிலை',
     bystanderLabel: 'பார்வையாளர் நிலை',
@@ -99,7 +99,7 @@ const COPY_BY_LANGUAGE: Record<LanguageCode, LocalizedStrings> = {
   },
   bn: {
     tagline: 'আপনার জরুরি অবস্থা। একটি পদক্ষেপ। সাহায্যের নেটওয়ার্ক।',
-    welcomeTitle: 'SAATHI 30-এ স্বাগতম',
+    welcomeTitle: 'Saathi-এ স্বাগতম',
     sosButtonLabel: 'SOS পাঠান',
     normalStateBadge: 'সিস্টেম প্রস্তুত • স্বাভাবিক অবস্থা',
     bystanderLabel: 'বাইস্ট্যান্ডার মোড',
@@ -109,7 +109,7 @@ const COPY_BY_LANGUAGE: Record<LanguageCode, LocalizedStrings> = {
   },
   mr: {
     tagline: 'तुमची आणीबाणी. एक कृती. मदतीचे जाळे.',
-    welcomeTitle: 'SAATHI 30 मध्ये स्वागत आहे',
+    welcomeTitle: 'Saathi मध्ये स्वागत आहे',
     sosButtonLabel: 'SOS पाठवा',
     normalStateBadge: 'सिस्टम तयार • सामान्य स्थिती',
     bystanderLabel: 'बायस्टँडर मोड',

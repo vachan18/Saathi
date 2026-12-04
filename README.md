@@ -1,81 +1,131 @@
-# Saathi
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/saathi-lockup-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/saathi-lockup-light.png" />
+    <img alt="Saathi — Emergency help in one tap" src="docs/brand/saathi-lockup-light.png" width="300" />
+  </picture>
+</p>
 
-**Emergency help in one tap — for anyone.**
+<h1 align="center">Saathi</h1>
 
-Saathi (_companion_ in Hindi and Kannada) is a mobile-first emergency app built for Pixelcraft 2026, PS-1 _"Emergency help in 30 seconds"_. It is designed for the people most emergency apps forget: the first-time smartphone user, the elderly, and the stressed bystander.
+<p align="center">
+  <strong>Emergency help in one tap — for anyone.</strong><br />
+  Built for <strong>Pixelcraft 2026 — PS-1: "Emergency help in 30 seconds"</strong>
+</p>
 
-📐 **Design rationale, brand and demo script:** [docs/DESIGN-RATIONALE.md](docs/DESIGN-RATIONALE.md) · 🎨 **Design language:** [docs/DESIGN-LANGUAGE.md](docs/DESIGN-LANGUAGE.md) · 🎨 **Logo files:** [docs/brand/](docs/brand/)
+<p align="center">
+  <a href="https://saathi-30.vercel.app"><strong>Live App (Vercel)</strong></a> ·
+  <a href="https://saathi-30.vercel.app/demo"><strong>3-Phone Judge Stage (/demo)</strong></a> ·
+  <a href="docs/DESIGN-RATIONALE.md"><strong>Design Rationale</strong></a> ·
+  <a href="docs/DESIGN-LANGUAGE.md"><strong>Design Language</strong></a> ·
+  <a href="docs/brand/"><strong>Brand Assets</strong></a>
+</p>
 
-## What it does
+---
 
-| Brief requirement                                            | Saathi                                                                                                                                                        |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One-tap SOS sharing live location with family & nearest help | One tap → 3 s cancellable countdown → family + nearest ER ambulance, police patrol and a volunteer, with live location                                        |
-| Low-network fallback                                         | Real network detection; SMS with map link prepared to every contact; Call 112 promoted; auto-retry on reconnect; offline Bengaluru data                       |
-| Live tracking of help                                        | Responders move along real Bengaluru road routes with real-world ETAs; family sees the same live map                                                          |
-| Bystander mode                                               | One tap _Send ambulance here_, 2-question triage, CPR coach (110 bpm, sound + haptics), Good Samaritan law reassurance                                        |
-| Large, voice-first controls                                  | 214 px SOS orb, "Help / Bachao / Sahaya" voice trigger, calm neural voice guidance in 6 Indian languages with captions, Simple mode, hold-to-confirm          |
-| _Beyond the brief_                                           | Crash & fall detection, Dynamic Island live events, lock-screen Live Activity, 3D night map, offline mode (service worker), WhatsApp share, golden-hour timer |
+## Why Saathi?
 
-## Run it
+Most emergency apps fail at the exact moment they are needed: they assume calm reading, strong data, and multi-step forms. **Saathi** (_companion_ in Hindi and Kannada) is built for the people emergency apps usually forget — **first-time smartphone users, elderly family members, and stressed bystanders** — using familiar Indian mobile patterns (map + bottom sheet + thumb-zone tab bar) and strict **degrade-never-fail** engineering:
 
-```bash
-npm install
-cp .env.example .env     # Supabase keys optional — the app runs fully client-side without them
-npm run dev              # http://localhost:5173
-```
+1. **Send first, ask later:** One tap triggers a 3-second cancellable countdown before alerting family, nearest ambulance/police, and a nearby volunteer.
+2. **One decision per screen:** Eliminates choice overload under panic.
+3. **Show, don't promise:** Every status (`Family alerted`, `Ambulance 3 min`, `Offline SMS ready`) reflects real underlying application/network state.
+4. **Degrade, never fail:** No data → prefilled SMS with coordinates + `Call 112`. No GPS → manual landmark. No voice → 1-tap text triggers.
+5. **Calm by default, loud only for SOS:** Light everyday readiness UI; high-contrast charcoal + signal yellow + SOS red strictly during active emergencies.
 
-On a laptop the app renders inside a phone frame (it is a mobile-only product). On a phone it runs full-screen.
+---
 
-### Screens
+## Judge's 60-Second Evaluation Guide
 
-| Route           | Screen                                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `/welcome`      | Onboarding (language, permissions, circle) — "Emergency? SOS now" on every step                                                 |
-| `/`             | Home — SOS, voice trigger, bystander entry, nearest ER                                                                          |
-| `/sos`          | Live rescue — 30-second promise, live map, responders, SMS fallback, Silent mode, Breathe                                       |
-| `/help-someone` | Bystander mode — triage, CPR coach, first-aid steps                                                                             |
-| `/nearby`       | Live hospitals / police / fire (OpenStreetMap) + helplines                                                                      |
-| `/circle`       | Trusted contacts + exact SMS preview                                                                                            |
-| `/medical`      | Medical ID with QR                                                                                                              |
-| `/family`       | What a family member's phone shows                                                                                              |
-| `/lock`         | Lock-screen Live Activity + Emergency Medical ID (no unlock needed)                                                             |
-| **`/demo`**     | **Three-phone stage for the walkthrough video** — person, her lock screen, her son; _Simulate crash_, _Network on/off_, _Reset_ |
+Open **[https://saathi-30.vercel.app](https://saathi-30.vercel.app)** (renders inside a realistic mobile frame on desktop, or full-screen on mobile):
 
-### Demo controls
+1. **3-Phone Synchronized Demo (`/demo`):** Open [https://saathi-30.vercel.app/demo](https://saathi-30.vercel.app/demo) to watch **Person in Distress**, **Lock-Screen Live Activity**, and **Family Member's Phone** side by side — with one-click **Simulate Crash**, **Network: on/off**, and **Reset**.
+2. **One-Tap SOS & Live Rescue (`/` → `/sos`):** Tap the 214 px SOS orb (or say _"Help" / "Bachao" / "Sahaya"_), let the 3 s countdown lock, watch live road-routed responders and golden-hour timer, toggle **Silent Mode** or **Breathe**, then **Hold to Mark Safe**.
+3. **Bystander Mode (`/help-someone`):** Tap **Help someone else** → _Send ambulance here_ → 2-question triage → interactive **110 bpm CPR Coach** (audio + haptics) and Good Samaritan legal reassurance.
+4. **Offline & Low-Network Resilience:** Open **Settings** (top-right on Home) → switch **Network** to `Weak 2G` or `Offline` → trigger SOS to inspect the prefilled SMS fallback with map link, promoted `Call 112`, and automatic retry on reconnect.
+5. **Lock-Screen & Medical ID (`/lock`, `/medical`):** View scannable Medical ID QR and zero-unlock lock-screen emergency card.
 
-Settings (top-right on Home) → **Demo controls**:
+### Demo Controls (Top-Right Settings on Home)
 
-- **Bengaluru demo location** — pins GPS to Koramangala 4th Block (on by default).
-- **Network** — Real / Weak 2G / Offline, to show the SMS fallback on cue.
-- **Responder playback** — Real time / 6× / 12×. ETAs always show real-world minutes.
+- **Bengaluru Demo Location:** Pins GPS to Koramangala 4th Block (enabled by default for consistent evaluation).
+- **Network Mode:** `Real` / `Weak 2G` / `Offline` to demonstrate graceful degradation on cue.
+- **Responder Playback:** `Real time` / `6×` / `12×` (displayed ETAs always preserve real-world minutes).
 
-On `/demo`, use **Network: on/off** and **Reset** in the header.
+---
 
-## Real data & free APIs
+## What Saathi Delivers
 
-MapLibre GL + OpenFreeMap tiles · Overpass API (OSM facilities) · OSRM (road routes) · Nominatim (addresses) · Battery Status & Network Information APIs · Web Speech API. No API keys. Each has an offline fallback, including a bundled snapshot of real Koramangala-area facilities.
+| Brief Requirement                  | Implementation in Saathi                                                                                                                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One-tap SOS with live location** | 1 tap → 3 s cancellable countdown → shares live location with Trusted Circle + nearest ER ambulance, police patrol, and volunteer.                                                                                        |
+| **Low-network & offline fallback** | Live network detection, prefilled `sms:` fallback with coordinates/map link, WhatsApp share, promoted `Call 112`, auto-retry on reconnect, service worker (`public/sw.js`), and bundled Koramangala offline facilities.   |
+| **Live tracking of help**          | Responders route along real Bengaluru roads (OSRM) with real-world ETAs; `/family` and `/demo` show the synchronized family view.                                                                                         |
+| **Bystander mode**                 | One-tap _Send ambulance here_, 2-question triage, 110 bpm CPR metronome/coach with audio + haptics, and Good Samaritan law reassurance.                                                                                   |
+| **Large, voice-first controls**    | 214 px SOS orb, _"Help / Bachao / Sahaya"_ voice trigger, calm voice guidance in **6 languages** (`en`, `hi`, `kn`, `ta`, `bn`, `mr` in `public/voice/`) with captions, Simple mode, and hold-to-confirm safe resolution. |
+| **Beyond the brief**               | Crash & fall impact detection, Dynamic Island live status, Lock-Screen Live Activity (`/lock`), 3D night map, Medical ID QR (`/medical`), Practice Drill, and Golden-Hour timer.                                          |
 
-## Tech
+---
 
-React 19 · TypeScript (strict) · Vite 8 · Tailwind CSS v4 · Motion · MapLibre GL · Phosphor Icons · Supabase (optional) · Vitest + Testing Library · ESLint + Prettier.
+## Application Routes
+
+| Route           | Screen             | Purpose                                                                                    |
+| --------------- | ------------------ | ------------------------------------------------------------------------------------------ |
+| `/welcome`      | **Onboarding**     | Language, permissions, and Trusted Circle setup (`"Emergency? SOS now"` always accessible) |
+| `/`             | **Home**           | Map-first readiness hub, SOS orb, voice trigger, bystander entry, nearest ER               |
+| `/sos`          | **Live Rescue**    | 30-second promise, live routed map, responder cards, SMS fallback, Silent mode, Breathe    |
+| `/help-someone` | **Bystander Mode** | Triage, 110 bpm CPR coach, first-aid steps, Good Samaritan reassurance                     |
+| `/nearby`       | **Nearby Help**    | Live hospitals, police, fire stations (OpenStreetMap) + national helplines                 |
+| `/circle`       | **Trusted Circle** | Emergency contacts + live SMS preview                                                      |
+| `/medical`      | **Medical ID**     | Scannable emergency Medical ID with QR                                                     |
+| `/family`       | **Family View**    | Synchronized view of what a family member sees during an active SOS                        |
+| `/lock`         | **Lock Screen**    | Lock-screen Live Activity + Medical ID without unlocking                                   |
+| `/demo`         | **Judge Stage**    | Three-phone walkthrough stage (Victim, Lock Screen, Family) with crash & network toggles   |
+
+---
+
+## Real Data, Free APIs & Tech Stack
+
+- **Mapping & Routing (Zero API Keys Required):** MapLibre GL + OpenFreeMap tiles, Overpass API (OSM emergency facilities), OSRM (road routing), Nominatim (reverse geocoding), with bundled offline Koramangala fallback data.
+- **Browser Capabilities:** Geolocation API, Web Speech API + bundled multi-language MP3 voice guidance (`public/voice/`), Battery Status & Network Information APIs, Service Worker (`public/sw.js`).
+- **Frontend Stack:** React 19, TypeScript (strict), Vite 8, Tailwind CSS v4, Motion (`motion/react`), Phosphor Icons (`@phosphor-icons/react`), Supabase (optional), Vitest + Testing Library, ESLint + Prettier.
 
 ```text
 src/
-  app/          EmergencyContext (SOS state, adapters, Supabase), routes
-  brand/        Saathi logo (mark + wordmark)
-  components/   MapView, ErrorBoundary
-  features/     rescue (live responder network, live share, SMS), voice, first aid, device
-  lib/          geo (Bengaluru data, Overpass, OSRM, Nominatim), copy (i18n), prefs, state machine, adapters
-  screens/      home, sos, live, bystander, nearby, circle, medical, onboarding, family, demo, settings
-  shell/        DeviceFrame, AppShell, TabBar, status bar
-  ui/           primitives (Button, HoldButton, Sheet, Toggle…), motion
+├── app/          # EmergencyContext (SOS state machine, adapters, optional Supabase), AppRoutes
+├── brand/        # SaathiLogo & brand mark components
+├── components/   # MapView, ErrorBoundary
+├── features/     # rescue (network, liveShare, SMS), voice, firstaid (CPR metronome), safety, impact, drill
+├── lib/          # geo (Bengaluru dataset, Overpass, OSRM, Nominatim), copy (i18n), prefs, state machine, adapters
+├── screens/      # home, sos, live, bystander, nearby, circle, medical, onboarding, family, lock, demo, settings
+├── shell/        # DeviceFrame, AppShell, TabBar, DynamicIsland
+└── ui/           # Shared primitives (Button, HoldButton, Sheet, Toggle, Toaster, icons, motion)
 ```
 
-## Quality gates
+---
+
+## Local Development & Verification
+
+### Prerequisites
+
+- Node.js `>= 20.19.0`
+- npm `>= 10.0.0`
+
+### Run Locally
 
 ```bash
-npm run lint && npm run format:check && npm run typecheck && npm run test:run && npm run build
+npm install
+cp .env.example .env     # Optional: app runs fully client-side without Supabase credentials
+npm run dev              # http://localhost:5173
 ```
 
-See [AGENTS.md](AGENTS.md) for engineering rules and [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md) / §15 of the design rationale for prototype limitations.
+### Quality Gates
+
+```bash
+npm run lint             # ESLint (strict TypeScript rules)
+npm run format:check     # Prettier formatting check
+npm run typecheck        # tsc -b --noEmit
+npm run test:run         # Vitest suite (18 test files, 71 tests)
+npm run build            # Production build into dist/
+```
+
+See [AGENTS.md](AGENTS.md) for engineering standards, [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md) for prototype scope, and [docs/DESIGN-RATIONALE.md](docs/DESIGN-RATIONALE.md) for full product and UX rationale.

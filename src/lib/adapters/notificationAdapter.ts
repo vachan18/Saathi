@@ -139,9 +139,7 @@ export function buildOfflineSmsMessage(params: {
   readonly manualLandmark?: string;
 }): string {
   const typeLabel = EMERGENCY_TYPE_LABELS[params.emergencyType].label;
-  const prefix = params.bystanderMode
-    ? 'SAATHI 30 BYSTANDER SOS'
-    : 'SAATHI 30 SOS';
+  const prefix = params.bystanderMode ? 'SAATHI BYSTANDER SOS' : 'SAATHI SOS';
 
   const locationPart = params.location
     ? `Location: ${formatCoordinates(params.location.latitude, params.location.longitude)} (±${String(params.location.accuracyMeters)}m${params.location.isApproximate ? ', approximate' : ''})`

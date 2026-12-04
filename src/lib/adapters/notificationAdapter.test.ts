@@ -60,7 +60,7 @@ describe('notificationAdapter', () => {
       manualLandmark: 'Near Gate 4',
     });
 
-    expect(msg).toContain('SAATHI 30 BYSTANDER SOS');
+    expect(msg).toContain('SAATHI BYSTANDER SOS');
     expect(msg).toContain('Road Accident');
     expect(msg).toContain('GPS unavailable');
     expect(msg).toContain('Near Gate 4');
