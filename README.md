@@ -35,7 +35,7 @@ Most emergency apps fail at the exact moment they are needed: they assume calm r
 
 ---
 
-## Judge's 60-Second Evaluation Guide
+## Interactive Walkthrough
 
 Open **[https://saathi-30.vercel.app](https://saathi-30.vercel.app)** (renders inside a realistic mobile frame on desktop, or full-screen on mobile):
 
